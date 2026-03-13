@@ -57,6 +57,8 @@ function deriveSecondaryRange(price: CalcResponse['price']): SecondaryRange {
 
 const giveLabel = 'RUB';
 const receiveLabel = 'USDT';
+const rowLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.rowMin})`;
+const wideLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.wideMin})`;
 
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
@@ -217,28 +219,35 @@ function App() {
           data-testid="exchange-layout"
           sx={{
             width: '100%',
-            maxWidth: '1440px',
             backgroundColor: exchangeTokens.colors.pageBackground,
-            px: {
-              xs: exchangeTokens.spacing.shellPaddingX,
-              md: '24px',
-              xl: '48px',
-            },
+            px: exchangeTokens.spacing.shellPaddingX,
             pt: exchangeTokens.spacing.shellPaddingTop,
             pb: exchangeTokens.spacing.shellPaddingBottom,
+            [wideLayoutQuery]: {
+              px: exchangeTokens.spacing.shellPaddingXWide,
+            },
           }}
         >
           <Stack
             data-testid="exchange-sections"
-            direction={{ xs: 'column', lg: 'row' }}
+            direction="column"
             spacing={0}
             useFlexGap
             sx={{
               gap: exchangeTokens.spacing.sectionGap,
               alignItems: 'stretch',
+              [rowLayoutQuery]: {
+                flexDirection: 'row',
+              },
             }}
           >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                width: '100%',
+              }}
+            >
               <AmountField
                 label={giveLabel}
                 value={primaryInput.displayValue}
@@ -256,7 +265,13 @@ function App() {
               />
             </Box>
 
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                width: '100%',
+              }}
+            >
               <AmountField
                 label={receiveLabel}
                 value={secondaryInput.displayValue}

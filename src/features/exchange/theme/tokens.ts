@@ -34,6 +34,7 @@ export const exchangeTokens = {
     fieldDividerBottom: '8px',
     controlGap: '8px',
     shellPaddingX: '18px',
+    shellPaddingXWide: '48px',
     shellPaddingTop: '5px',
     shellPaddingBottom: '22px',
     sectionGap: '50px',

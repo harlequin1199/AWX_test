@@ -347,5 +347,15 @@ describe('App exchange form', () => {
 
     expect(window.getComputedStyle(layoutShell).backgroundColor).toBe('rgb(255, 255, 255)');
     expect(window.getComputedStyle(sectionStack).gap).toBe(exchangeTokens.spacing.sectionGap);
+    expect(window.getComputedStyle(sectionStack).alignItems).toBe('stretch');
+    expect(document.head.textContent).toContain(
+      `@media (min-width:${exchangeTokens.breakpoints.rowMin})`,
+    );
+    expect(document.head.textContent).toContain(
+      `@media (min-width:${exchangeTokens.breakpoints.wideMin})`,
+    );
+    expect(document.head.textContent).toContain(exchangeTokens.spacing.shellPaddingXWide);
+    expect(document.head.textContent).toContain('justify-content:center');
+    expect(document.head.textContent).not.toContain('max-width:364px');
   });
 });
