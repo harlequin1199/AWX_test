@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AmountField } from './AmountField';
+import { exchangeTokens } from '../theme/tokens';
 
 const giveLabel = 'RUB';
 
@@ -66,11 +67,16 @@ describe('AmountField', () => {
 
     expect(fieldGroups.length).toBeGreaterThan(0);
     expect(header).toBeTruthy();
+    expect(window.getComputedStyle(header!).alignItems).toBe('center');
     expect(input).toBeTruthy();
-    expect(window.getComputedStyle(input!).fontSize).toBe('42px');
-    expect(window.getComputedStyle(input!).fontWeight).toBe('700');
+    expect(window.getComputedStyle(input!).fontSize).toBe(exchangeTokens.typography.amount.fontSize);
+    expect(window.getComputedStyle(input!).fontWeight).toBe(
+      String(exchangeTokens.typography.amount.fontWeight),
+    );
     expect(divider).toBeTruthy();
-    expect(window.getComputedStyle(divider!).marginTop).toBe('16px');
-    expect(window.getComputedStyle(divider!).marginBottom).toBe('12px');
+    expect(window.getComputedStyle(divider!).marginTop).toBe(exchangeTokens.spacing.fieldDividerTop);
+    expect(window.getComputedStyle(divider!).marginBottom).toBe(
+      exchangeTokens.spacing.fieldDividerBottom,
+    );
   });
 });

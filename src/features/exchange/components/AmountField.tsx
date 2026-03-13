@@ -23,7 +23,7 @@ export function AmountField({
       <Stack
         data-testid="amount-field-header"
         direction="row"
-        alignItems="flex-start"
+        alignItems="center"
         spacing={1}
         sx={{
           minWidth: 0,
