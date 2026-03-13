@@ -59,6 +59,24 @@ const receiveLabel = 'USDT';
 const rowLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.rowMin})`;
 const wideLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.wideMin})`;
 
+function getAnimatedStop(percent: Decimal.Value) {
+  const percentValue = new Decimal(percent);
+
+  if (percentValue.lte(25)) {
+    return 25;
+  }
+
+  if (percentValue.lte(50)) {
+    return 50;
+  }
+
+  if (percentValue.lte(75)) {
+    return 75;
+  }
+
+  return 100;
+}
+
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
   const [secondaryRange, setSecondaryRange] = useState(fallbackSecondaryRange);
@@ -169,14 +187,20 @@ function App() {
 
   const commitPrimaryValue = (nextValue: string) => {
     const normalizedPrimary = formatPrimaryValue(nextValue);
-    setPreviewPercent(null);
+    const nextPercent = toPercentInRange(normalizedPrimary, primaryRange).toFixed(2);
+    setPresetAnimatedStop(getAnimatedStop(nextPercent));
+    setPresetAnimationToken((currentToken) => currentToken + 1);
+    setPreviewPercent(nextPercent);
     setPrimaryValue(normalizedPrimary);
     scheduleRecalculation('forward', normalizedPrimary);
   };
 
   const commitSecondaryValue = (nextValue: string) => {
     const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
-    setPreviewPercent(null);
+    const nextPercent = toPercentInRange(normalizedSecondary, secondaryRange).toFixed(2);
+    setPresetAnimatedStop(getAnimatedStop(nextPercent));
+    setPresetAnimationToken((currentToken) => currentToken + 1);
+    setPreviewPercent(nextPercent);
     setSecondaryValue(normalizedSecondary);
     scheduleRecalculation('reverse', normalizedSecondary);
   };

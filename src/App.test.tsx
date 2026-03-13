@@ -370,6 +370,121 @@ describe('App exchange form', () => {
     );
   });
 
+  it('switches manual commit animation to the matching segment instead of keeping the previous preset active', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507500,
+      outAmount: 262612500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 20000,
+      outAmount: 300000,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const primaryScale = screen.getByRole('group', { name: 'RUB amount presets' });
+    const secondaryScale = screen.getByRole('group', { name: 'USDT amount presets' });
+
+    await user.click(within(primaryScale).getByRole('button', { name: '25%' }));
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(2);
+    });
+
+    const [leftAmount] = screen.getAllByRole('textbox');
+
+    await user.clear(leftAmount);
+    await user.type(leftAmount, '42000000');
+    await user.tab();
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(3);
+    });
+
+    expect(within(primaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+  });
+
+  it('animates only the matching segment on both scales after a manual commit', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const [leftAmount] = screen.getAllByRole('textbox');
+    const primaryScale = screen.getByRole('group', { name: 'RUB amount presets' });
+    const secondaryScale = screen.getByRole('group', { name: 'USDT amount presets' });
+
+    await user.clear(leftAmount);
+    await user.type(leftAmount, '42000000');
+    await user.tab();
+
+    expect(within(primaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-100')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-100')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+  });
+
   it('limits recalculation requests to one per second', async () => {
     vi.useFakeTimers();
 
