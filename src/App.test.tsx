@@ -49,10 +49,42 @@ describe('App exchange form', () => {
     await waitFor(() => {
       expect(amountInputs[1]).toHaveProperty('value', '150000.00');
     });
+  });
 
-    expect(
-      screen.getByText(/Min 150000\.00.*Max 1050000000\.00.*Step 0\.01/),
-    ).toBeTruthy();
+  it('keeps the UI stripped to mockup-visible elements only', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.queryAllByText('Exchange form preview')).toHaveLength(0);
+    expect(screen.queryAllByText(/Минимальная версия формы расчета/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/Exact position/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/Min .* Max .* Step/i)).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: '+10' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '-10' })).toBeNull();
+  });
+
+  it('renders percentage controls as toggle buttons', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const percentButtons = screen
+      .getAllByRole('button')
+      .filter((button) => button.textContent === '25%');
+
+    expect(percentButtons.length).toBeGreaterThanOrEqual(2);
+    percentButtons.forEach((button) => {
+      expect(button.className).toContain('MuiToggleButton');
+    });
   });
 
   it('does not request on every keystroke but recalculates on left blur commits', async () => {
@@ -200,17 +232,11 @@ describe('App exchange form', () => {
     });
   });
 
-  it('commits percent and step button changes through the API', async () => {
+  it('commits percent button changes through the API', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
     calculatePairAmount.mockResolvedValueOnce({
       inAmount: 17507500,
       outAmount: 262612500,
-      isStraight: true,
-      price: ['15', '0.06666667'],
-    });
-    calculatePairAmount.mockResolvedValueOnce({
-      inAmount: 17507600,
-      outAmount: 262614000,
       isStraight: true,
       price: ['15', '0.06666667'],
     });
@@ -228,15 +254,6 @@ describe('App exchange form', () => {
     await waitFor(() => {
       expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
         inAmount: 17507500,
-        outAmount: null,
-      });
-    });
-
-    await user.click(screen.getAllByRole('button', { name: '+10' })[0]);
-
-    await waitFor(() => {
-      expect(calculatePairAmount).toHaveBeenNthCalledWith(3, {
-        inAmount: 17507600,
         outAmount: null,
       });
     });
@@ -271,7 +288,7 @@ describe('App exchange form', () => {
     expect(calculatePairAmount).toHaveBeenCalledTimes(2);
   });
 
-  it('shows loading and error states in the form UI', async () => {
+  it('shows loading and error states in a minimal form UI', async () => {
     let rejectRequest: ((reason?: unknown) => void) | undefined;
     calculatePairAmount.mockImplementationOnce(
       () =>
@@ -283,6 +300,7 @@ describe('App exchange form', () => {
     render(<App />);
 
     expect(await screen.findByText('Updating quote...')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
     const leftInputs = screen.getAllByRole('textbox');
     const percentButtons = screen.getAllByRole('button', { name: '25%' });
     expect(leftInputs.at(-1)).toHaveProperty('disabled', true);

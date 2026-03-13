@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Decimal from 'decimal.js';
-import {
-  Alert,
-  Box,
-  CircularProgress,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import {
   calculatePairAmount,
   type CalcDirection,
@@ -59,6 +52,9 @@ function deriveSecondaryRange(price: CalcResponse['price']): SecondaryRange {
     step: '0.01',
   };
 }
+
+const giveLabel = 'RUB';
+const receiveLabel = 'USDT';
 
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
@@ -213,102 +209,39 @@ function App() {
 
   return (
     <main className="app-shell">
-      <Paper
-        elevation={0}
+      <Stack
+        spacing={0}
         sx={{
           width: '100%',
-          maxWidth: 1480,
-          px: { xs: 2.5, sm: 3.5, md: 4.5 },
-          py: { xs: 3, md: 4 },
-          borderRadius: { xs: 5, md: 7 },
-          border: '1px solid',
-          borderColor: 'rgba(16, 32, 51, 0.08)',
-          background:
-            'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(249, 251, 255, 0.92) 100%)',
-          boxShadow: '0 24px 72px rgba(28, 49, 84, 0.12)',
+          maxWidth: { xs: '380px', sm: '380px', md: '720px', lg: '1160px', xl: '1280px' },
+          backgroundColor: '#F2F2F2',
+          px: { xs: '28px', sm: '28px', md: '28px' },
+          pt: { xs: '40px', sm: '40px', md: '40px' },
+          pb: { xs: '24px', md: '32px' },
           '@media (min-width:1400px)': {
-            px: 7,
-            py: 5,
+            px: '40px',
           },
         }}
       >
-        <Stack spacing={{ xs: 3, md: 4 }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'flex-start' }}
-            spacing={2}
-          >
-            <Box sx={{ maxWidth: 620 }}>
-              <Typography
-                variant="overline"
-                sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.14em' }}
-              >
-                Exchange form preview
-              </Typography>
-              <Typography variant="h3" sx={{ mt: 1, fontWeight: 700 }}>
-                РњРёРЅРёРјР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ С„РѕСЂРјС‹ СЂР°СЃС‡РµС‚Р°
-              </Typography>
-              <Typography
-                variant="body1"
-                color="text.secondary"
-                sx={{ mt: 1.25, maxWidth: 56, display: { xs: 'none', md: 'block' } }}
-              >
-                Р¤РѕСЂРјР° РІС‹Р·С‹РІР°РµС‚ AWX API С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ РєРѕРјРјРёС‚Р° Р·РЅР°С‡РµРЅРёСЏ, С‡С‚РѕР±С‹ СЃРѕС…СЂР°РЅРёС‚СЊ
-                СѓРґРѕР±РЅС‹Р№ РІРІРѕРґ Рё РЅРµ РґРµР»Р°С‚СЊ Р·Р°РїСЂРѕСЃС‹ РЅР° РєР°Р¶РґС‹Р№ СЃРёРјРІРѕР».
-              </Typography>
-            </Box>
-
-            <Stack spacing={1} sx={{ minWidth: { sm: 220 }, width: { xs: '100%', sm: 'auto' } }}>
-              {isUpdatingQuote && (
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  alignItems="center"
-                  justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}
-                  sx={{
-                    alignSelf: { xs: 'stretch', sm: 'flex-end' },
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: 999,
-                    backgroundColor: 'rgba(35, 137, 209, 0.08)',
-                  }}
-                >
-                  <CircularProgress size={16} />
-                  <Typography variant="body2">Updating quote...</Typography>
-                </Stack>
-              )}
-
-              {apiError && (
-                <Alert severity="error" sx={{ py: 0.25 }}>
-                  {apiError}
-                </Alert>
-              )}
-            </Stack>
-          </Stack>
-
           <Stack
             direction="column"
-            spacing={{ xs: 5, md: 4 }}
+            spacing="44px"
             useFlexGap
             sx={{
               alignItems: 'stretch',
               '@media (min-width:1000px)': {
                 flexDirection: 'row',
-                gap: 28,
+                gap: '44px',
               },
               '@media (min-width:1400px)': {
-                gap: 40,
+                gap: '56px',
               },
             }}
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="РћС‚РґР°СЋ"
+                label={giveLabel}
                 value={primaryInput.displayValue}
-                min={primaryRange.min}
-                max={primaryRange.max}
-                step={primaryRange.step}
                 onChange={primaryInput.setDisplayValue}
                 onBlur={primaryInput.commitValue}
                 disabled={isUpdatingQuote}
@@ -316,16 +249,6 @@ function App() {
                   <ProgressScale
                     percent={primaryPercent}
                     onSelectPercent={handlePrimaryPercent}
-                    onIncrement={() =>
-                      commitPrimaryValue(
-                        new Decimal(primaryValue).plus(primaryRange.step).toString(),
-                      )
-                    }
-                    onDecrement={() =>
-                      commitPrimaryValue(
-                        new Decimal(primaryValue).minus(primaryRange.step).toString(),
-                      )
-                    }
                     disabled={isUpdatingQuote}
                   />
                 }
@@ -334,11 +257,8 @@ function App() {
 
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="РџРѕР»СѓС‡Р°СЋ"
+                label={receiveLabel}
                 value={secondaryInput.displayValue}
-                min={secondaryRange.min}
-                max={secondaryRange.max}
-                step={secondaryRange.step}
                 onChange={secondaryInput.setDisplayValue}
                 onBlur={secondaryInput.commitValue}
                 disabled={isUpdatingQuote}
@@ -346,24 +266,34 @@ function App() {
                   <ProgressScale
                     percent={secondaryPercent}
                     onSelectPercent={handleSecondaryPercent}
-                    onIncrement={() =>
-                      commitSecondaryValue(
-                        new Decimal(secondaryValue).plus(secondaryRange.step).toString(),
-                      )
-                    }
-                    onDecrement={() =>
-                      commitSecondaryValue(
-                        new Decimal(secondaryValue).minus(secondaryRange.step).toString(),
-                      )
-                    }
                     disabled={isUpdatingQuote}
                   />
                 }
               />
             </Box>
           </Stack>
-        </Stack>
-      </Paper>
+
+          {(isUpdatingQuote || apiError) && (
+            <Stack spacing={0.5} sx={{ minHeight: 24, mt: '12px' }}>
+              {isUpdatingQuote && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: 'rgba(17, 17, 17, 0.42)', letterSpacing: '0.01em' }}
+                >
+                  Updating quote...
+                </Typography>
+              )}
+              {apiError && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: '#b83a3a', letterSpacing: '0.01em' }}
+                >
+                  {apiError}
+                </Typography>
+              )}
+            </Stack>
+          )}
+      </Stack>
     </main>
   );
 }

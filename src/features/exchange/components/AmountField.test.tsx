@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AmountField } from './AmountField';
 
+const giveLabel = 'RUB';
+
 describe('AmountField', () => {
   it('commits the current value when the user presses Enter', async () => {
     const user = userEvent.setup();
@@ -10,18 +12,15 @@ describe('AmountField', () => {
 
     render(
       <AmountField
-        label="Отдаю"
+        label={giveLabel}
         value="10000"
-        min="10000"
-        max="70000000"
-        step="100"
         onChange={() => {}}
         onBlur={handleBlur}
         scale={null}
       />,
     );
 
-    await user.click(screen.getByLabelText('Отдаю amount'));
+    await user.click(screen.getByLabelText(`${giveLabel} amount`));
     await user.keyboard('{Enter}');
 
     expect(handleBlur).toHaveBeenCalledTimes(1);
@@ -29,24 +28,22 @@ describe('AmountField', () => {
 
   it('keeps the raw permissive input value visible while editing', async () => {
     const user = userEvent.setup();
-    const handleChange = vi.fn();
 
     render(
       <AmountField
-        label="РћС‚РґР°СЋ"
+        label={giveLabel}
         value="12 345,67"
-        min="10000"
-        max="70000000"
-        step="100"
-        onChange={handleChange}
+        onChange={() => {}}
         onBlur={() => {}}
         scale={null}
       />,
     );
 
-    const input = screen.getByLabelText('РћС‚РґР°СЋ amount');
+    const input = screen.getAllByLabelText(`${giveLabel} amount`).at(-1);
 
-    await user.click(input);
+    expect(input).toBeTruthy();
+
+    await user.click(input!);
 
     expect(input).toHaveProperty('value', '12 345,67');
   });
