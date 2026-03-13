@@ -1,4 +1,5 @@
 import { Divider, InputBase, Stack, Typography } from '@mui/material';
+import { exchangeTokens } from '../theme/tokens';
 
 type AmountFieldProps = {
   label: string;
@@ -18,15 +19,14 @@ export function AmountField({
   scale,
 }: AmountFieldProps) {
   return (
-    <Stack>
+    <Stack component="section" role="group" aria-label={`${label} exchange amount`}>
       <Stack
         direction="row"
         alignItems="flex-start"
         spacing={1}
         sx={{
-          minHeight: 49,
           minWidth: 0,
-          opacity: disabled ? 0.82 : 1,
+          opacity: disabled ? exchangeTokens.states.disabledOpacity : 1,
           transition: 'opacity 160ms ease',
         }}
       >
@@ -34,11 +34,11 @@ export function AmountField({
           component="label"
           sx={{
             flexShrink: 0,
-            color: '#2C88BF',
-            fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-            fontSize: '41px',
-            lineHeight: '1',
-            fontWeight: 700,
+            color: exchangeTokens.colors.accent,
+            fontFamily: exchangeTokens.typography.fontFamily,
+            fontSize: exchangeTokens.typography.label.fontSize,
+            lineHeight: exchangeTokens.typography.label.lineHeight,
+            fontWeight: exchangeTokens.typography.label.fontWeight,
             letterSpacing: 0,
             mt: '2px',
           }}
@@ -63,19 +63,18 @@ export function AmountField({
           sx={{
             flex: 1,
             minWidth: 0,
-            color: '#1A1A1A',
-            fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
+            color: exchangeTokens.colors.textPrimary,
+            fontFamily: exchangeTokens.typography.fontFamily,
             '& .MuiInputBase-input': {
               p: 0,
               width: '100%',
               minWidth: 0,
-              fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-              fontSize: '59px',
-              lineHeight: '0.9',
-              fontWeight: 500,
+              fontFamily: exchangeTokens.typography.fontFamily,
+              fontSize: exchangeTokens.typography.amount.fontSize,
+              lineHeight: exchangeTokens.typography.amount.lineHeight,
+              fontWeight: exchangeTokens.typography.amount.fontWeight,
               letterSpacing: 0,
               textAlign: 'left',
-              transform: 'translateY(-4px)',
             },
           }}
         />
@@ -83,9 +82,9 @@ export function AmountField({
 
       <Divider
         sx={{
-          mt: '17px',
-          mb: '10px',
-          borderColor: '#D9D9D9',
+          mt: exchangeTokens.spacing.fieldDividerTop,
+          mb: exchangeTokens.spacing.fieldDividerBottom,
+          borderColor: exchangeTokens.colors.divider,
         }}
       />
 

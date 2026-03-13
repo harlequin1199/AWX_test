@@ -14,6 +14,7 @@ import {
   parseLooseDecimal,
   toPercentInRange,
 } from './features/exchange/lib/normalizeAmount';
+import { exchangeTokens } from './features/exchange/theme/tokens';
 import { DesignOverlay } from './DesignOverlay';
 
 const primaryRange = {
@@ -219,15 +220,15 @@ function App() {
             width: '380px',
             maxWidth: '380px',
             minHeight: '532px',
-            backgroundColor: '#F2F2F2',
-            px: '19px',
-            pt: '26px',
-            pb: '24px',
+            backgroundColor: exchangeTokens.colors.pageBackground,
+            px: exchangeTokens.spacing.shellPaddingX,
+            pt: exchangeTokens.spacing.shellPaddingTop,
+            pb: exchangeTokens.spacing.shellPaddingBottom,
           }}
         >
           <Stack
             direction="column"
-            spacing="65px"
+            spacing={exchangeTokens.spacing.sectionGap}
             useFlexGap
             sx={{
               alignItems: 'stretch',
@@ -242,6 +243,7 @@ function App() {
                 disabled={isUpdatingQuote}
                 scale={
                   <ProgressScale
+                    ariaLabel={`${giveLabel} amount presets`}
                     percent={primaryPercent}
                     onSelectPercent={handlePrimaryPercent}
                     disabled={isUpdatingQuote}
@@ -259,6 +261,7 @@ function App() {
                 disabled={isUpdatingQuote}
                 scale={
                   <ProgressScale
+                    ariaLabel={`${receiveLabel} amount presets`}
                     percent={secondaryPercent}
                     onSelectPercent={handleSecondaryPercent}
                     disabled={isUpdatingQuote}
@@ -269,11 +272,18 @@ function App() {
           </Stack>
 
           {(isUpdatingQuote || apiError) && (
-            <Stack spacing={0.5} sx={{ minHeight: 24, mt: '12px' }}>
+            <Stack
+              spacing={0.5}
+              sx={{ minHeight: 24, mt: exchangeTokens.spacing.statusMarginTop }}
+            >
               {isUpdatingQuote && (
                 <Typography
                   variant="caption"
-                  sx={{ color: 'rgba(17, 17, 17, 0.42)', letterSpacing: '0.01em' }}
+                  sx={{
+                    color: exchangeTokens.colors.statusMuted,
+                    fontFamily: exchangeTokens.typography.fontFamily,
+                    letterSpacing: '0.01em',
+                  }}
                 >
                   Updating quote...
                 </Typography>
@@ -281,7 +291,11 @@ function App() {
               {apiError && (
                 <Typography
                   variant="caption"
-                  sx={{ color: '#b83a3a', letterSpacing: '0.01em' }}
+                  sx={{
+                    color: exchangeTokens.colors.error,
+                    fontFamily: exchangeTokens.typography.fontFamily,
+                    letterSpacing: '0.01em',
+                  }}
                 >
                   {apiError}
                 </Typography>
