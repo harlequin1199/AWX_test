@@ -24,8 +24,11 @@ body {
 }
 
 .app-shell {
+  width: 100%;
+  max-width: 1720px;
   min-height: 100vh;
   display: flex;
+  margin: 0 auto;
   justify-content: center;
   align-items: flex-start;
   padding: 0;
