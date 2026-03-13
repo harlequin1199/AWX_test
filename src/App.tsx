@@ -345,18 +345,16 @@ function App() {
             spacing={0.5}
             sx={{ minHeight: 24, mt: exchangeTokens.spacing.statusMarginTop }}
           >
-            {apiError && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: exchangeTokens.colors.error,
-                  fontFamily: exchangeTokens.typography.fontFamily,
-                  letterSpacing: '0.01em',
-                }}
-              >
-                {apiError}
-              </Typography>
-            )}
+            <Typography
+              variant="caption"
+              sx={{
+                color: exchangeTokens.colors.error,
+                fontFamily: exchangeTokens.typography.fontFamily,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {apiError}
+            </Typography>
           </Stack>
         )}
       </Box>

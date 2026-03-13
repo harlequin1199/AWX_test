@@ -24,18 +24,6 @@ export type CalcResponse = {
   price: [string, string];
 };
 
-export function buildCalcPayload(
-  direction: CalcDirection,
-  primaryValue: string,
-  secondaryValue: string,
-): CalcRequest {
-  return {
-    pairId: apiConfig.pairId,
-    inAmount: direction === 'forward' ? Number(primaryValue) : null,
-    outAmount: direction === 'reverse' ? Number(secondaryValue) : null,
-  };
-}
-
 export function buildCalcRequest(payload: CalcPayload): CalcRequest {
   return {
     pairId: apiConfig.pairId,

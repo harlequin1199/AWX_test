@@ -34,7 +34,6 @@ export function useEditableAmount({
   };
 
   return {
-    committedValue,
     displayValue,
     setDisplayValue,
     commitValue,
