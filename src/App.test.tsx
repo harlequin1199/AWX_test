@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exchangeTokens } from './features/exchange/theme/tokens';
@@ -31,6 +31,7 @@ describe('App exchange form', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    cleanup();
   });
 
   it('loads the initial quote from the API and derives the right-side range from price', async () => {
@@ -49,6 +50,64 @@ describe('App exchange form', () => {
 
     await waitFor(() => {
       expect(amountInputs[1]).toHaveProperty('value', '150000.00');
+    });
+  });
+
+  it('keeps the right field neutral and disabled while the first quote is still pending', async () => {
+    calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
+
+    render(<App />);
+    const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
+    const rightAmount = within(rightGroup).getByRole('textbox', { name: 'USDT amount' });
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledWith({
+        inAmount: 10000,
+        outAmount: null,
+      });
+    });
+
+    expect(rightAmount).toBeTruthy();
+    expect(rightAmount).toHaveProperty('disabled', true);
+    expect(rightAmount).toHaveProperty('value', '');
+    expect(rightAmount).not.toHaveProperty('value', '10000.00');
+    expect(rightAmount).not.toHaveProperty('value', '150000.00');
+  });
+
+  it('hydrates the right field from the first successful quote and uses the API-derived range for right-side presets', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507500,
+      outAmount: 262612500,
+      isStraight: false,
+      price: ['15', '0.06666667'],
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
+    const rightAmount = within(rightGroup).getByRole('textbox', { name: 'USDT amount' });
+
+    expect(rightAmount).toHaveProperty('disabled', true);
+    expect(rightAmount).toHaveProperty('value', '');
+
+    await waitFor(() => {
+      expect(rightAmount).toHaveProperty('disabled', false);
+    });
+
+    await waitFor(() => {
+      expect(rightAmount).toHaveProperty('value', '150000.00');
+    });
+
+    await user.click(screen.getAllByRole('button', { name: '25%' })[1]);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: null,
+        outAmount: 262612500,
+      });
     });
   });
 
@@ -290,8 +349,13 @@ describe('App exchange form', () => {
 
     render(<App />);
 
-    await Promise.resolve();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
     expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button', { name: '25%' })[0]).toHaveProperty('disabled', false);
 
     fireEvent.click(screen.getAllByRole('button', { name: '25%' })[0]);
 
