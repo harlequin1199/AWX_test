@@ -3,12 +3,14 @@ import Decimal from 'decimal.js';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { AmountField } from './features/exchange/components/AmountField';
 import { ProgressScale } from './features/exchange/components/ProgressScale';
+import { useEditableAmount } from './features/exchange/hooks/useEditableAmount';
 import {
   convertFromPrimary,
   convertFromSecondary,
 } from './features/exchange/lib/converter';
 import {
   normalizeAmount,
+  parseLooseDecimal,
   toPercentInRange,
 } from './features/exchange/lib/normalizeAmount';
 
@@ -24,11 +26,11 @@ const secondaryRange = {
   step: '0.01',
 };
 
-function applyPrimaryValue(nextValue: string) {
+function formatPrimaryValue(nextValue: Decimal.Value) {
   return normalizeAmount(nextValue, primaryRange).toString();
 }
 
-function applySecondaryValue(nextValue: string) {
+function formatSecondaryValue(nextValue: Decimal.Value) {
   return normalizeAmount(nextValue, secondaryRange).toFixed(2);
 }
 
@@ -44,32 +46,46 @@ function App() {
     secondaryRange,
   ).toFixed(2);
 
-  const handlePrimaryChange = (nextValue: string) => {
-    const normalizedPrimary = applyPrimaryValue(nextValue);
+  const commitPrimaryValue = (nextValue: string) => {
+    const normalizedPrimary = formatPrimaryValue(nextValue);
     setPrimaryValue(normalizedPrimary);
     setSecondaryValue(convertFromPrimary(normalizedPrimary).toFixed(2));
   };
 
-  const handleSecondaryChange = (nextValue: string) => {
-    const normalizedSecondary = applySecondaryValue(nextValue);
+  const commitSecondaryValue = (nextValue: string) => {
+    const normalizedSecondary = formatSecondaryValue(nextValue);
     setSecondaryValue(normalizedSecondary);
     setPrimaryValue(
       normalizeAmount(convertFromSecondary(normalizedSecondary), primaryRange).toString(),
     );
   };
 
+  const primaryInput = useEditableAmount({
+    committedValue: primaryValue,
+    parse: parseLooseDecimal,
+    normalize: formatPrimaryValue,
+    onCommit: commitPrimaryValue,
+  });
+
+  const secondaryInput = useEditableAmount({
+    committedValue: secondaryValue,
+    parse: parseLooseDecimal,
+    normalize: formatSecondaryValue,
+    onCommit: commitSecondaryValue,
+  });
+
   const handlePrimaryPercent = (percent: number) => {
     const min = new Decimal(primaryRange.min);
     const max = new Decimal(primaryRange.max);
     const nextValue = min.plus(max.minus(min).mul(percent).div(100));
-    handlePrimaryChange(nextValue.toString());
+    commitPrimaryValue(nextValue.toString());
   };
 
   const handleSecondaryPercent = (percent: number) => {
     const min = new Decimal(secondaryRange.min);
     const max = new Decimal(secondaryRange.max);
     const nextValue = min.plus(max.minus(min).mul(percent).div(100));
-    handleSecondaryChange(nextValue.toString());
+    commitSecondaryValue(nextValue.toString());
   };
 
   return (
@@ -96,10 +112,10 @@ function App() {
               Exchange form preview
             </Typography>
             <Typography variant="h3" sx={{ mt: 1, fontWeight: 700 }}>
-              Минимальная версия формы расчета
+              РњРёРЅРёРјР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ С„РѕСЂРјС‹ СЂР°СЃС‡РµС‚Р°
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
-              Пока без API: пересчет работает локально по правилу x10 и /10.
+              РџРѕРєР° Р±РµР· API: РїРµСЂРµСЃС‡РµС‚ СЂР°Р±РѕС‚Р°РµС‚ Р»РѕРєР°Р»СЊРЅРѕ РїРѕ РїСЂР°РІРёР»Сѓ x10 Рё /10.
             </Typography>
           </Box>
 
@@ -111,23 +127,24 @@ function App() {
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="Отдаю"
-                value={primaryValue}
+                label="РћС‚РґР°СЋ"
+                value={primaryInput.displayValue}
                 min={primaryRange.min}
                 max={primaryRange.max}
                 step={primaryRange.step}
-                onChange={handlePrimaryChange}
+                onChange={primaryInput.setDisplayValue}
+                onBlur={primaryInput.commitValue}
                 scale={
                   <ProgressScale
                     percent={primaryPercent}
                     onSelectPercent={handlePrimaryPercent}
                     onIncrement={() =>
-                      handlePrimaryChange(
+                      commitPrimaryValue(
                         new Decimal(primaryValue).plus(primaryRange.step).toString(),
                       )
                     }
                     onDecrement={() =>
-                      handlePrimaryChange(
+                      commitPrimaryValue(
                         new Decimal(primaryValue).minus(primaryRange.step).toString(),
                       )
                     }
@@ -138,23 +155,24 @@ function App() {
 
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="Получаю"
-                value={secondaryValue}
+                label="РџРѕР»СѓС‡Р°СЋ"
+                value={secondaryInput.displayValue}
                 min={secondaryRange.min}
                 max={secondaryRange.max}
                 step={secondaryRange.step}
-                onChange={handleSecondaryChange}
+                onChange={secondaryInput.setDisplayValue}
+                onBlur={secondaryInput.commitValue}
                 scale={
                   <ProgressScale
                     percent={secondaryPercent}
                     onSelectPercent={handleSecondaryPercent}
                     onIncrement={() =>
-                      handleSecondaryChange(
+                      commitSecondaryValue(
                         new Decimal(secondaryValue).plus(secondaryRange.step).toString(),
                       )
                     }
                     onDecrement={() =>
-                      handleSecondaryChange(
+                      commitSecondaryValue(
                         new Decimal(secondaryValue).minus(secondaryRange.step).toString(),
                       )
                     }

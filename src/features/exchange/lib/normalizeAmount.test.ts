@@ -1,7 +1,12 @@
+import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
 
 import { convertFromPrimary, convertFromSecondary } from './converter';
-import { normalizeAmount, toPercentInRange } from './normalizeAmount';
+import {
+  normalizeAmount,
+  parseLooseDecimal,
+  toPercentInRange,
+} from './normalizeAmount';
 
 describe('normalizeAmount', () => {
   it('clamps empty values to the minimum', () => {
@@ -49,6 +54,30 @@ describe('normalizeAmount', () => {
         max: '70000',
       }).toFixed(6),
     ).toBe('50.000000');
+  });
+});
+
+describe('parseLooseDecimal', () => {
+  it('accepts either dot or comma as the decimal separator', () => {
+    expect(parseLooseDecimal('1234.56')?.equals(new Decimal('1234.56'))).toBe(true);
+    expect(parseLooseDecimal('1234,56')?.equals(new Decimal('1234.56'))).toBe(true);
+  });
+
+  it('treats the last dot or comma as the decimal separator', () => {
+    expect(parseLooseDecimal('1,234.56')?.equals(new Decimal('1234.56'))).toBe(true);
+    expect(parseLooseDecimal('1.234,56')?.equals(new Decimal('1234.56'))).toBe(true);
+  });
+
+  it('strips grouping separators used in pasted values', () => {
+    expect(parseLooseDecimal("12 345`678'90,12")?.equals(new Decimal('1234567890.12'))).toBe(
+      true,
+    );
+  });
+
+  it('returns null when no decimal value can be recovered', () => {
+    expect(parseLooseDecimal('')).toBeNull();
+    expect(parseLooseDecimal('abc')).toBeNull();
+    expect(parseLooseDecimal('--1')).toBeNull();
   });
 });
 

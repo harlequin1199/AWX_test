@@ -9,19 +9,82 @@ type NormalizeConfig = RangeConfig & {
   step: Decimal.Value;
 };
 
+function normalizeLooseNumericString(value: string): string | null {
+  const trimmed = value.trim();
+
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  const compact = trimmed.replace(/[\s`']/g, '');
+
+  if (/[^0-9.,+-]/.test(compact)) {
+    return null;
+  }
+
+  const lastSeparatorIndex = Math.max(compact.lastIndexOf('.'), compact.lastIndexOf(','));
+  const integerPartRaw =
+    lastSeparatorIndex >= 0 ? compact.slice(0, lastSeparatorIndex) : compact;
+  const fractionalPartRaw =
+    lastSeparatorIndex >= 0 ? compact.slice(lastSeparatorIndex + 1) : '';
+  const sign = integerPartRaw.startsWith('-')
+    ? '-'
+    : integerPartRaw.startsWith('+')
+      ? '+'
+      : '';
+  const integerBody = sign ? integerPartRaw.slice(1) : integerPartRaw;
+
+  if (/[+-]/.test(integerBody) || /[+-]/.test(fractionalPartRaw)) {
+    return null;
+  }
+
+  const normalizedInteger = integerBody.replace(/[.,]/g, '');
+  const normalizedFraction = fractionalPartRaw.replace(/[.,]/g, '');
+
+  if (!/^\d*$/.test(normalizedInteger) || !/^\d*$/.test(normalizedFraction)) {
+    return null;
+  }
+
+  if (!/\d/.test(`${normalizedInteger}${normalizedFraction}`)) {
+    return null;
+  }
+
+  const integerDigits = normalizedInteger || '0';
+
+  if (normalizedFraction.length === 0) {
+    return `${sign}${integerDigits}`;
+  }
+
+  return `${sign}${integerDigits}.${normalizedFraction}`;
+}
+
+export function parseLooseDecimal(value: string): Decimal | null {
+  const normalized = normalizeLooseNumericString(value);
+
+  if (!normalized) {
+    return null;
+  }
+
+  try {
+    return new Decimal(normalized);
+  } catch {
+    return null;
+  }
+}
+
 function toDecimal(value: Decimal.Value, fallback?: Decimal): Decimal {
   if (value instanceof Decimal) {
     return value;
   }
 
   if (typeof value === 'string') {
-    const trimmed = value.trim();
+    const parsed = parseLooseDecimal(value);
 
-    if (trimmed.length === 0) {
+    if (!parsed) {
       return fallback ?? new Decimal(0);
     }
 
-    return new Decimal(trimmed);
+    return parsed;
   }
 
   if (value === null || value === undefined) {

@@ -7,6 +7,7 @@ type AmountFieldProps = {
   max: string;
   step: string;
   onChange: (nextValue: string) => void;
+  onBlur?: () => void;
   scale: React.ReactNode;
 };
 
@@ -17,6 +18,7 @@ export function AmountField({
   max,
   step,
   onChange,
+  onBlur,
   scale,
 }: AmountFieldProps) {
   return (
@@ -45,6 +47,7 @@ export function AmountField({
           <InputBase
             value={value}
             onChange={(event) => onChange(event.target.value)}
+            onBlur={onBlur}
             inputProps={{
               inputMode: 'decimal',
               'aria-label': `${label} amount`,
