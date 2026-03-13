@@ -314,4 +314,24 @@ describe('App exchange form', () => {
       expect(screen.queryByText('Updating quote...')).toBeNull();
     });
   });
+
+  it('matches the mobile 380px screen frame and section spacing', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const appShell = document.querySelector('.app-shell');
+    const mainStack = appShell?.firstElementChild;
+
+    expect(appShell).toBeTruthy();
+    expect(mainStack).toBeTruthy();
+    expect(window.getComputedStyle(mainStack as Element).maxWidth).toBe('380px');
+    expect(window.getComputedStyle(mainStack as Element).paddingLeft).toBe('19px');
+    expect(window.getComputedStyle(mainStack as Element).paddingRight).toBe('19px');
+    expect(window.getComputedStyle(mainStack as Element).paddingTop).toBe('26px');
+  });
 });

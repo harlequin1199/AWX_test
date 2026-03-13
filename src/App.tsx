@@ -14,6 +14,7 @@ import {
   parseLooseDecimal,
   toPercentInRange,
 } from './features/exchange/lib/normalizeAmount';
+import { DesignOverlay } from './DesignOverlay';
 
 const primaryRange = {
   min: '10000',
@@ -208,34 +209,28 @@ function App() {
   }, []);
 
   return (
-    <main className="app-shell">
-      <Stack
-        spacing={0}
-        sx={{
-          width: '100%',
-          maxWidth: { xs: '380px', sm: '380px', md: '720px', lg: '1160px', xl: '1280px' },
-          backgroundColor: '#F2F2F2',
-          px: { xs: '28px', sm: '28px', md: '28px' },
-          pt: { xs: '40px', sm: '40px', md: '40px' },
-          pb: { xs: '24px', md: '32px' },
-          '@media (min-width:1400px)': {
-            px: '40px',
-          },
-        }}
-      >
+    <>
+      <DesignOverlay />
+      <main className="app-shell">
+        <Stack
+          data-testid="mobile-frame"
+          spacing={0}
+          sx={{
+            width: '380px',
+            maxWidth: '380px',
+            minHeight: '532px',
+            backgroundColor: '#F2F2F2',
+            px: '19px',
+            pt: '26px',
+            pb: '24px',
+          }}
+        >
           <Stack
             direction="column"
-            spacing="44px"
+            spacing="65px"
             useFlexGap
             sx={{
               alignItems: 'stretch',
-              '@media (min-width:1000px)': {
-                flexDirection: 'row',
-                gap: '44px',
-              },
-              '@media (min-width:1400px)': {
-                gap: '56px',
-              },
             }}
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -293,8 +288,9 @@ function App() {
               )}
             </Stack>
           )}
-      </Stack>
-    </main>
+        </Stack>
+      </main>
+    </>
   );
 }
 

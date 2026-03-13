@@ -21,11 +21,10 @@ export function AmountField({
     <Stack>
       <Stack
         direction="row"
-        alignItems="center"
-        spacing={1.25}
+        alignItems="flex-start"
+        spacing={1}
         sx={{
-          minHeight: 40,
-          height: 40,
+          minHeight: 49,
           minWidth: 0,
           opacity: disabled ? 0.82 : 1,
           transition: 'opacity 160ms ease',
@@ -36,11 +35,12 @@ export function AmountField({
           sx={{
             flexShrink: 0,
             color: '#2C88BF',
-            fontFamily: 'Inter, Roboto, system-ui, sans-serif',
-            fontSize: '28px',
-            lineHeight: '32px',
-            fontWeight: 600,
+            fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
+            fontSize: '41px',
+            lineHeight: '1',
+            fontWeight: 700,
             letterSpacing: 0,
+            mt: '2px',
           }}
         >
           {label}
@@ -64,17 +64,18 @@ export function AmountField({
             flex: 1,
             minWidth: 0,
             color: '#1A1A1A',
-            fontFamily: 'Inter, Roboto, system-ui, sans-serif',
+            fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
             '& .MuiInputBase-input': {
               p: 0,
               width: '100%',
               minWidth: 0,
-              fontFamily: 'Inter, Roboto, system-ui, sans-serif',
-              fontSize: '34px',
-              lineHeight: '40px',
+              fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
+              fontSize: '59px',
+              lineHeight: '0.9',
               fontWeight: 500,
               letterSpacing: 0,
               textAlign: 'left',
+              transform: 'translateY(-4px)',
             },
           }}
         />
@@ -82,8 +83,8 @@ export function AmountField({
 
       <Divider
         sx={{
-          mt: '12px',
-          mb: '14px',
+          mt: '17px',
+          mb: '10px',
           borderColor: '#D9D9D9',
         }}
       />

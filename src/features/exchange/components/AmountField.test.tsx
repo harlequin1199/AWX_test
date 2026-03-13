@@ -47,4 +47,30 @@ describe('AmountField', () => {
 
     expect(input).toHaveProperty('value', '12 345,67');
   });
+
+  it('uses mobile mockup typography and spacing for the 380px layout', () => {
+    const { container } = render(
+      <AmountField
+        label={giveLabel}
+        value="10000"
+        onChange={() => {}}
+        onBlur={() => {}}
+        scale={null}
+      />,
+    );
+
+    const label = screen.getAllByText(giveLabel).at(-1);
+    const input = screen.getAllByLabelText(`${giveLabel} amount`).at(-1);
+    const divider = container.querySelector('hr');
+
+    expect(label).toBeTruthy();
+    expect(input).toBeTruthy();
+    expect(window.getComputedStyle(label!).fontSize).toBe('41px');
+    expect(window.getComputedStyle(label!).fontWeight).toBe('700');
+    expect(window.getComputedStyle(input!).fontSize).toBe('59px');
+    expect(window.getComputedStyle(input!).fontWeight).toBe('500');
+    expect(divider).toBeTruthy();
+    expect(window.getComputedStyle(divider!).marginTop).toBe('17px');
+    expect(window.getComputedStyle(divider!).marginBottom).toBe('10px');
+  });
 });

@@ -21,15 +21,14 @@ export function ProgressScale({
       value={numericPercent >= 100 ? 100 : numericPercent >= 75 ? 75 : numericPercent >= 50 ? 50 : 25}
       sx={{
         display: 'flex',
-        gap: '8px',
-        mt: '6px',
+        gap: '9px',
         minWidth: 0,
         '& .MuiToggleButtonGroup-grouped': {
           margin: 0,
-          borderRadius: '16px',
-          border: '1px solid #D9D9D9',
+          borderRadius: '13px',
+          border: '1px solid #D0D0D0',
           '&:not(:first-of-type)': {
-            borderLeft: '1px solid #D9D9D9',
+            borderLeft: '1px solid #D0D0D0',
           },
         },
       }}
@@ -45,21 +44,21 @@ export function ProgressScale({
             onChange={() => onSelectPercent(stop)}
             disabled={disabled}
             sx={{
-              minWidth: '60px',
-              height: '32px',
-              px: '16px',
-              borderRadius: '16px',
-              fontFamily: 'Inter, Roboto, system-ui, sans-serif',
-              fontSize: '14px',
-              lineHeight: '14px',
+              minWidth: stop === 100 ? '71px' : '76px',
+              height: '27px',
+              px: 0,
+              borderRadius: '13px',
+              fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
+              fontSize: '13px',
+              lineHeight: '13px',
               fontWeight: 600,
               textTransform: 'none',
               color: isSelected ? '#FFFFFF' : '#9E9E9E',
               backgroundColor: isSelected ? '#2C88BF' : 'transparent',
-              border: isSelected ? '1px solid #2C88BF' : '1px solid #D9D9D9',
+              border: isSelected ? '1px solid #2C88BF' : '1px solid #D0D0D0',
               '&:hover': {
                 backgroundColor: isSelected ? '#2474A3' : 'transparent',
-                border: isSelected ? '1px solid #2474A3' : '1px solid #D9D9D9',
+                border: isSelected ? '1px solid #2474A3' : '1px solid #D0D0D0',
               },
               '&.Mui-selected': {
                 color: '#FFFFFF',
