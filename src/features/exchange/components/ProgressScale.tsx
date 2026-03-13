@@ -1,40 +1,46 @@
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { exchangeTokens } from '../theme/tokens';
 
 const percentStops = [25, 50, 75, 100] as const;
 
 type ProgressScaleProps = {
+  ariaLabel: string;
   percent: string;
   onSelectPercent: (percent: number) => void;
   disabled?: boolean;
 };
 
 export function ProgressScale({
+  ariaLabel,
   percent,
   onSelectPercent,
   disabled = false,
 }: ProgressScaleProps) {
   const numericPercent = Number(percent);
+  const selectedValue =
+    numericPercent >= 100 ? 100 : numericPercent >= 75 ? 75 : numericPercent >= 50 ? 50 : 25;
 
   return (
     <ToggleButtonGroup
       exclusive
-      value={numericPercent >= 100 ? 100 : numericPercent >= 75 ? 75 : numericPercent >= 50 ? 50 : 25}
+      value={selectedValue}
+      aria-label={ariaLabel}
       sx={{
         display: 'flex',
-        gap: '9px',
+        gap: exchangeTokens.spacing.controlGap,
         minWidth: 0,
         '& .MuiToggleButtonGroup-grouped': {
           margin: 0,
-          borderRadius: '13px',
-          border: '1px solid #D0D0D0',
+          borderRadius: exchangeTokens.geometry.percentButtonRadius,
+          border: `1px solid ${exchangeTokens.colors.border}`,
           '&:not(:first-of-type)': {
-            borderLeft: '1px solid #D0D0D0',
+            borderLeft: `1px solid ${exchangeTokens.colors.border}`,
           },
         },
       }}
     >
       {percentStops.map((stop) => {
-        const isSelected = stop !== 100;
+        const isSelected = stop === selectedValue;
 
         return (
           <ToggleButton
@@ -44,33 +50,39 @@ export function ProgressScale({
             onChange={() => onSelectPercent(stop)}
             disabled={disabled}
             sx={{
-              minWidth: stop === 100 ? '71px' : '76px',
-              height: '27px',
+              minWidth: exchangeTokens.geometry.percentButtonWidth,
+              height: exchangeTokens.geometry.percentButtonHeight,
               px: 0,
-              borderRadius: '13px',
-              fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-              fontSize: '13px',
-              lineHeight: '13px',
-              fontWeight: 600,
+              borderRadius: exchangeTokens.geometry.percentButtonRadius,
+              fontFamily: exchangeTokens.typography.fontFamily,
+              fontSize: exchangeTokens.typography.percent.fontSize,
+              lineHeight: exchangeTokens.typography.percent.lineHeight,
+              fontWeight: exchangeTokens.typography.percent.fontWeight,
               textTransform: 'none',
-              color: isSelected ? '#FFFFFF' : '#9E9E9E',
-              backgroundColor: isSelected ? '#2C88BF' : 'transparent',
-              border: isSelected ? '1px solid #2C88BF' : '1px solid #D0D0D0',
+              color: isSelected ? exchangeTokens.colors.surface : exchangeTokens.colors.textMuted,
+              backgroundColor: isSelected ? exchangeTokens.colors.accent : exchangeTokens.colors.surface,
+              border: isSelected
+                ? `1px solid ${exchangeTokens.colors.accent}`
+                : `1px solid ${exchangeTokens.colors.border}`,
               '&:hover': {
-                backgroundColor: isSelected ? '#2474A3' : 'transparent',
-                border: isSelected ? '1px solid #2474A3' : '1px solid #D0D0D0',
+                backgroundColor: isSelected
+                  ? exchangeTokens.colors.accentHover
+                  : exchangeTokens.colors.surface,
+                border: isSelected
+                  ? `1px solid ${exchangeTokens.colors.accentHover}`
+                  : `1px solid ${exchangeTokens.colors.border}`,
               },
               '&.Mui-selected': {
-                color: '#FFFFFF',
-                backgroundColor: '#2C88BF',
-                border: '1px solid #2C88BF',
+                color: exchangeTokens.colors.surface,
+                backgroundColor: exchangeTokens.colors.accent,
+                border: `1px solid ${exchangeTokens.colors.accent}`,
               },
               '&.Mui-selected:hover': {
-                backgroundColor: '#2474A3',
-                border: '1px solid #2474A3',
+                backgroundColor: exchangeTokens.colors.accentHover,
+                border: `1px solid ${exchangeTokens.colors.accentHover}`,
               },
               '&.Mui-disabled': {
-                color: isSelected ? '#FFFFFF' : '#9E9E9E',
+                color: isSelected ? exchangeTokens.colors.surface : exchangeTokens.colors.textMuted,
                 opacity: 0.72,
               },
             }}

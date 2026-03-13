@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exchangeTokens } from './features/exchange/theme/tokens';
 import App from './App';
 
 const { calculatePairAmount } = vi.hoisted(() => ({
@@ -85,6 +86,21 @@ describe('App exchange form', () => {
     percentButtons.forEach((button) => {
       expect(button.className).toContain('MuiToggleButton');
     });
+  });
+
+  it('renders both exchange amount regions with their preset controls', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.getAllByRole('group', { name: 'RUB exchange amount' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('group', { name: 'USDT exchange amount' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('group', { name: 'RUB amount presets' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('group', { name: 'USDT amount presets' }).length).toBeGreaterThan(0);
   });
 
   it('does not request on every keystroke but recalculates on left blur commits', async () => {
@@ -315,7 +331,7 @@ describe('App exchange form', () => {
     });
   });
 
-  it('matches the mobile 380px screen frame and section spacing', async () => {
+  it('renders the exchange form inside the responsive layout shell', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
 
     render(<App />);
@@ -324,14 +340,12 @@ describe('App exchange form', () => {
       expect(calculatePairAmount).toHaveBeenCalledTimes(1);
     });
 
-    const appShell = document.querySelector('.app-shell');
-    const mainStack = appShell?.firstElementChild;
+    expect(screen.queryAllByTestId('mobile-frame')).toHaveLength(0);
 
-    expect(appShell).toBeTruthy();
-    expect(mainStack).toBeTruthy();
-    expect(window.getComputedStyle(mainStack as Element).maxWidth).toBe('380px');
-    expect(window.getComputedStyle(mainStack as Element).paddingLeft).toBe('19px');
-    expect(window.getComputedStyle(mainStack as Element).paddingRight).toBe('19px');
-    expect(window.getComputedStyle(mainStack as Element).paddingTop).toBe('26px');
+    const [layoutShell] = screen.getAllByTestId('exchange-layout');
+    const [sectionStack] = screen.getAllByTestId('exchange-sections');
+
+    expect(window.getComputedStyle(layoutShell).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(window.getComputedStyle(sectionStack).gap).toBe(exchangeTokens.spacing.sectionGap);
   });
 });
