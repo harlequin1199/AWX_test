@@ -4,11 +4,4 @@ dist/
 Thumbs.db
 *.log
 *.tsbuildinfo
-vite.config.js
-vite.config.d.ts
-
-task.md
-React ТЗv3.pdf
-maket.png
-docs/plans/
 .worktrees/
