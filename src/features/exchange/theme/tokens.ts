@@ -46,6 +46,8 @@ export const exchangeTokens = {
     percentButtonWidth: '79px',
     percentButtonHeight: '28px',
     percentButtonRadius: '12px',
+    progressSegmentHeight: '28px',
+    progressSegmentRadius: '12px',
     progressRailHeight: '8px',
     progressRailRadius: '999px',
     borderWidth: '1px',
