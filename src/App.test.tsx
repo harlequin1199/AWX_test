@@ -334,6 +334,42 @@ describe('App exchange form', () => {
     });
   });
 
+  it('starts the same preset fill animation on both scales immediately after a preset click', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const primaryScale = screen.getByRole('group', { name: 'RUB amount presets' });
+    const secondaryScale = screen.getByRole('group', { name: 'USDT amount presets' });
+
+    await user.click(within(primaryScale).getByRole('button', { name: '25%' }));
+
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    expect(within(primaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.width',
+      '100%',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.width',
+      '100%',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+    expect(within(secondaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+  });
+
   it('limits recalculation requests to one per second', async () => {
     vi.useFakeTimers();
 

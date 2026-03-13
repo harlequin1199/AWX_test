@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { exchangeTokens } from '../theme/tokens';
 
@@ -8,6 +9,9 @@ type ProgressScaleProps = {
   percent: string;
   onSelectPercent: (percent: number) => void;
   disabled?: boolean;
+  animatedStop?: number | null;
+  animationToken?: number;
+  previewPercent?: string | null;
 };
 
 export function ProgressScale({
@@ -15,8 +19,15 @@ export function ProgressScale({
   percent,
   onSelectPercent,
   disabled = false,
+  animatedStop,
+  animationToken,
+  previewPercent,
 }: ProgressScaleProps) {
-  const numericPercent = Number(percent);
+  const [localAnimatedStop, setLocalAnimatedStop] = useState<number | null>(null);
+  const [localAnimationToken, setLocalAnimationToken] = useState(0);
+  const effectiveAnimatedStop = animatedStop ?? localAnimatedStop;
+  const effectiveAnimationToken = animationToken ?? localAnimationToken;
+  const numericPercent = Number(previewPercent ?? percent);
   const exactPercent = Number.isFinite(numericPercent)
     ? Math.min(100, Math.max(0, numericPercent))
     : 0;
@@ -53,13 +64,20 @@ export function ProgressScale({
             0,
             Math.min(100, ((exactPercent - segmentStart) / 25) * 100),
           );
+          const shouldAnimate = effectiveAnimationToken > 0 && effectiveAnimatedStop === stop;
 
           return (
             <ToggleButton
               key={stop}
               value={stop}
               aria-label={`${stop}%`}
-              onClick={() => onSelectPercent(stop)}
+              onClick={() => {
+                if (animationToken === undefined) {
+                  setLocalAnimatedStop(stop);
+                  setLocalAnimationToken((currentToken) => currentToken + 1);
+                }
+                onSelectPercent(stop);
+              }}
               disabled={disabled}
               sx={{
                 flex: 1,
@@ -99,12 +117,14 @@ export function ProgressScale({
               <Box
                 aria-hidden="true"
                 data-testid={`progress-scale-fill-${stop}`}
-                style={{ width: `${segmentFill.toFixed(2)}%` }}
+                style={{
+                  width: `${segmentFill.toFixed(2)}%`,
+                  transition: shouldAnimate ? 'width 160ms ease' : 'none',
+                }}
                 sx={{
                   position: 'absolute',
                   inset: 0,
                   backgroundColor: exchangeTokens.colors.progressFill,
-                  transition: 'width 160ms ease',
                 }}
               />
               <Box

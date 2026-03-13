@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgressScale } from './ProgressScale';
@@ -53,5 +54,48 @@ describe('ProgressScale', () => {
     await user.click(screen.getByRole('button', { name: '50%' }));
 
     expect(onSelectPercent).toHaveBeenCalledWith(50);
+  });
+
+  it('animates only the clicked preset when switching between preset buttons', async () => {
+    const user = userEvent.setup();
+
+    function StatefulProgressScale() {
+      const [percent, setPercent] = useState('25.00');
+
+      return (
+        <ProgressScale
+          ariaLabel="RUB amount presets"
+          percent={percent}
+          onSelectPercent={(nextPercent) => setPercent(nextPercent.toFixed(2))}
+        />
+      );
+    }
+
+    render(<StatefulProgressScale />);
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+
+    await user.click(within(scale).getByRole('button', { name: '100%' }));
+
+    expect(within(scale).getByTestId('progress-scale-fill-25')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-50')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-75')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-100')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(scale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(scale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(scale).getByTestId('progress-scale-fill-100')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
   });
 });

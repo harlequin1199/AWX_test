@@ -66,6 +66,9 @@ function App() {
   const [hasInitialQuote, setHasInitialQuote] = useState(false);
   const [isUpdatingQuote, setIsUpdatingQuote] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [presetAnimationToken, setPresetAnimationToken] = useState(0);
+  const [presetAnimatedStop, setPresetAnimatedStop] = useState<number | null>(null);
+  const [previewPercent, setPreviewPercent] = useState<string | null>(null);
 
   const cooldownTimeoutRef = useRef<number | null>(null);
   const lastRequestAtRef = useRef<number>(0);
@@ -84,6 +87,7 @@ function App() {
     setSecondaryRange(nextSecondaryRange);
     setSecondaryValue(formatSecondaryValue(response.outAmount, nextSecondaryRange));
     setHasInitialQuote(true);
+    setPreviewPercent(null);
   };
 
   const startRequest = async (job: RecalculationJob, requestId: number) => {
@@ -111,6 +115,7 @@ function App() {
       }
 
       setApiError(error instanceof Error ? error.message : 'Unknown API request error');
+      setPreviewPercent(null);
     } finally {
       if (requestId === requestIdRef.current) {
         setIsUpdatingQuote(false);
@@ -164,12 +169,14 @@ function App() {
 
   const commitPrimaryValue = (nextValue: string) => {
     const normalizedPrimary = formatPrimaryValue(nextValue);
+    setPreviewPercent(null);
     setPrimaryValue(normalizedPrimary);
     scheduleRecalculation('forward', normalizedPrimary);
   };
 
   const commitSecondaryValue = (nextValue: string) => {
     const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
+    setPreviewPercent(null);
     setSecondaryValue(normalizedSecondary);
     scheduleRecalculation('reverse', normalizedSecondary);
   };
@@ -194,14 +201,24 @@ function App() {
     const min = new Decimal(primaryRange.min);
     const max = new Decimal(primaryRange.max);
     const nextValue = min.plus(max.minus(min).mul(percent).div(100));
-    commitPrimaryValue(nextValue.toString());
+    setPresetAnimatedStop(percent);
+    setPresetAnimationToken((currentToken) => currentToken + 1);
+    setPreviewPercent(percent.toFixed(2));
+    const normalizedPrimary = formatPrimaryValue(nextValue);
+    setPrimaryValue(normalizedPrimary);
+    scheduleRecalculation('forward', normalizedPrimary);
   };
 
   const handleSecondaryPercent = (percent: number) => {
     const min = new Decimal(secondaryRange.min);
     const max = new Decimal(secondaryRange.max);
     const nextValue = min.plus(max.minus(min).mul(percent).div(100));
-    commitSecondaryValue(nextValue.toString());
+    setPresetAnimatedStop(percent);
+    setPresetAnimationToken((currentToken) => currentToken + 1);
+    setPreviewPercent(percent.toFixed(2));
+    const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
+    setSecondaryValue(normalizedSecondary);
+    scheduleRecalculation('reverse', normalizedSecondary);
   };
 
   useEffect(() => {
@@ -263,6 +280,9 @@ function App() {
                   percent={primaryPercent}
                   onSelectPercent={handlePrimaryPercent}
                   disabled={isUpdatingQuote}
+                  animatedStop={presetAnimatedStop}
+                  animationToken={presetAnimationToken}
+                  previewPercent={previewPercent}
                 />
               }
             />
@@ -287,6 +307,9 @@ function App() {
                   percent={secondaryPercent}
                   onSelectPercent={handleSecondaryPercent}
                   disabled={isSecondaryDisabled}
+                  animatedStop={presetAnimatedStop}
+                  animationToken={presetAnimationToken}
+                  previewPercent={previewPercent}
                 />
               }
             />
