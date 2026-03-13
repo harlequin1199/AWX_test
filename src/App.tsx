@@ -1,19 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Decimal from 'decimal.js';
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import {
-  buildCalcPayload,
   calculatePairAmount,
   type CalcDirection,
-  type CalcRequest,
+  type CalcResponse,
 } from './api/client';
 import { AmountField } from './features/exchange/components/AmountField';
 import { ProgressScale } from './features/exchange/components/ProgressScale';
 import { useEditableAmount } from './features/exchange/hooks/useEditableAmount';
-import {
-  convertFromPrimary,
-  convertFromSecondary,
-} from './features/exchange/lib/converter';
 import {
   normalizeAmount,
   parseLooseDecimal,
@@ -26,54 +21,147 @@ const primaryRange = {
   step: '100',
 };
 
-const secondaryRange = {
-  min: convertFromPrimary(primaryRange.min).toFixed(2),
-  max: convertFromPrimary(primaryRange.max).toFixed(2),
+const fallbackSecondaryRange = {
+  min: new Decimal(primaryRange.min).toFixed(2),
+  max: new Decimal(primaryRange.max).toFixed(2),
   step: '0.01',
+};
+
+type SecondaryRange = typeof fallbackSecondaryRange;
+
+type RecalculationJob = {
+  direction: CalcDirection;
+  nextValue: string;
+  rangeOverride: SecondaryRange;
 };
 
 function formatPrimaryValue(nextValue: Decimal.Value) {
   return normalizeAmount(nextValue, primaryRange).toString();
 }
 
-function formatSecondaryValue(nextValue: Decimal.Value) {
+function formatSecondaryValue(nextValue: Decimal.Value, secondaryRange: SecondaryRange) {
   return normalizeAmount(nextValue, secondaryRange).toFixed(2);
 }
 
-function formatDebugJson(value: unknown) {
-  return JSON.stringify(value, null, 2);
+function deriveSecondaryRange(price: CalcResponse['price']): SecondaryRange {
+  const rate = new Decimal(price[0]);
+
+  return {
+    min: rate.mul(primaryRange.min).toFixed(2),
+    max: rate.mul(primaryRange.max).toFixed(2),
+    step: '0.01',
+  };
 }
 
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
-  const [secondaryValue, setSecondaryValue] = useState(
-    convertFromPrimary(primaryRange.min).toFixed(2),
-  );
-  const [apiRequest, setApiRequest] = useState<CalcRequest | null>(null);
-  const [apiResponse, setApiResponse] = useState<unknown>(null);
+  const [secondaryRange, setSecondaryRange] = useState(fallbackSecondaryRange);
+  const [secondaryValue, setSecondaryValue] = useState(fallbackSecondaryRange.min);
+  const [isUpdatingQuote, setIsUpdatingQuote] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [apiDirection, setApiDirection] = useState<CalcDirection | null>(null);
-  const [isApiLoading, setIsApiLoading] = useState(false);
-  const [isApiCoolingDown, setIsApiCoolingDown] = useState(false);
+
+  const cooldownTimeoutRef = useRef<number | null>(null);
+  const lastRequestAtRef = useRef<number>(0);
+  const latestJobRef = useRef<RecalculationJob | null>(null);
+  const requestIdRef = useRef(0);
 
   const primaryPercent = toPercentInRange(primaryValue, primaryRange).toFixed(2);
-  const secondaryPercent = toPercentInRange(
-    secondaryValue,
-    secondaryRange,
-  ).toFixed(2);
+  const secondaryPercent = toPercentInRange(secondaryValue, secondaryRange).toFixed(2);
+
+  const applyCalcResponse = (response: CalcResponse) => {
+    const nextSecondaryRange = deriveSecondaryRange(response.price);
+
+    setPrimaryValue(formatPrimaryValue(response.inAmount));
+    setSecondaryRange(nextSecondaryRange);
+    setSecondaryValue(formatSecondaryValue(response.outAmount, nextSecondaryRange));
+  };
+
+  const startRequest = async (job: RecalculationJob, requestId: number) => {
+    try {
+      const response =
+        job.direction === 'forward'
+          ? await calculatePairAmount({
+              inAmount: Number(formatPrimaryValue(job.nextValue)),
+              outAmount: null,
+            })
+          : await calculatePairAmount({
+              inAmount: null,
+              outAmount: Number(formatSecondaryValue(job.nextValue, job.rangeOverride)),
+            });
+
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
+      applyCalcResponse(response);
+      setApiError(null);
+    } catch (error) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
+      setApiError(error instanceof Error ? error.message : 'Unknown API request error');
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsUpdatingQuote(false);
+      }
+    }
+  };
+
+  const scheduleRecalculation = (
+    direction: CalcDirection,
+    nextValue: string,
+    rangeOverride = secondaryRange,
+  ) => {
+    latestJobRef.current = {
+      direction,
+      nextValue,
+      rangeOverride,
+    };
+    requestIdRef.current += 1;
+    setApiError(null);
+    setIsUpdatingQuote(true);
+
+    if (cooldownTimeoutRef.current !== null) {
+      window.clearTimeout(cooldownTimeoutRef.current);
+      cooldownTimeoutRef.current = null;
+    }
+
+    const requestId = requestIdRef.current;
+    const waitMs = Math.max(0, lastRequestAtRef.current + 1000 - Date.now());
+
+    const runJob = () => {
+      const currentJob = latestJobRef.current;
+
+      if (!currentJob || requestId !== requestIdRef.current) {
+        return;
+      }
+
+      lastRequestAtRef.current = Date.now();
+      void startRequest(currentJob, requestId);
+    };
+
+    if (waitMs === 0) {
+      runJob();
+      return;
+    }
+
+    cooldownTimeoutRef.current = window.setTimeout(() => {
+      cooldownTimeoutRef.current = null;
+      runJob();
+    }, waitMs);
+  };
 
   const commitPrimaryValue = (nextValue: string) => {
     const normalizedPrimary = formatPrimaryValue(nextValue);
     setPrimaryValue(normalizedPrimary);
-    setSecondaryValue(convertFromPrimary(normalizedPrimary).toFixed(2));
+    scheduleRecalculation('forward', normalizedPrimary);
   };
 
   const commitSecondaryValue = (nextValue: string) => {
-    const normalizedSecondary = formatSecondaryValue(nextValue);
+    const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
     setSecondaryValue(normalizedSecondary);
-    setPrimaryValue(
-      normalizeAmount(convertFromSecondary(normalizedSecondary), primaryRange).toString(),
-    );
+    scheduleRecalculation('reverse', normalizedSecondary);
   };
 
   const primaryInput = useEditableAmount({
@@ -86,7 +174,7 @@ function App() {
   const secondaryInput = useEditableAmount({
     committedValue: secondaryValue,
     parse: parseLooseDecimal,
-    normalize: formatSecondaryValue,
+    normalize: (nextValue) => formatSecondaryValue(nextValue, secondaryRange),
     onCommit: commitSecondaryValue,
   });
 
@@ -104,36 +192,17 @@ function App() {
     commitSecondaryValue(nextValue.toString());
   };
 
-  const handleManualApiCheck = async (direction: CalcDirection) => {
-    const request = buildCalcPayload(direction, primaryValue, secondaryValue);
+  useEffect(() => {
+    scheduleRecalculation('forward', primaryRange.min, fallbackSecondaryRange);
 
-    setApiDirection(direction);
-    setApiRequest(request);
-    setApiResponse(null);
-    setApiError(null);
-    setIsApiLoading(true);
-
-    try {
-      const response = await calculatePairAmount({
-        inAmount: request.inAmount,
-        outAmount: request.outAmount,
-      });
-
-      setApiResponse(response);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unknown API request error';
-      setApiError(message);
-    } finally {
-      setIsApiLoading(false);
-      setIsApiCoolingDown(true);
-      window.setTimeout(() => {
-        setIsApiCoolingDown(false);
-      }, 1000);
-    }
-  };
-
-  const isApiDisabled = isApiLoading || isApiCoolingDown;
+    return () => {
+      if (cooldownTimeoutRef.current !== null) {
+        window.clearTimeout(cooldownTimeoutRef.current);
+      }
+    };
+    // Run once on first render to initialize the API-backed quote.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main className="app-shell">
@@ -162,10 +231,21 @@ function App() {
               Минимальная версия формы расчета
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
-              Основной пересчет пока локальный по правилу x10 и /10, а API ниже
-              вызывается только вручную для безопасной проверки.
+              Форма вызывает AWX API только после коммита значения, чтобы сохранить
+              удобный ввод и не делать запросы на каждый символ.
             </Typography>
           </Box>
+
+          <Stack spacing={1.5}>
+            {isUpdatingQuote && (
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <CircularProgress size={18} />
+                <Typography variant="body2">Updating quote...</Typography>
+              </Stack>
+            )}
+
+            {apiError && <Alert severity="error">{apiError}</Alert>}
+          </Stack>
 
           <Stack
             direction={{ xs: 'column', lg: 'row' }}
@@ -182,6 +262,7 @@ function App() {
                 step={primaryRange.step}
                 onChange={primaryInput.setDisplayValue}
                 onBlur={primaryInput.commitValue}
+                disabled={isUpdatingQuote}
                 scale={
                   <ProgressScale
                     percent={primaryPercent}
@@ -196,6 +277,7 @@ function App() {
                         new Decimal(primaryValue).minus(primaryRange.step).toString(),
                       )
                     }
+                    disabled={isUpdatingQuote}
                   />
                 }
               />
@@ -210,6 +292,7 @@ function App() {
                 step={secondaryRange.step}
                 onChange={secondaryInput.setDisplayValue}
                 onBlur={secondaryInput.commitValue}
+                disabled={isUpdatingQuote}
                 scale={
                   <ProgressScale
                     percent={secondaryPercent}
@@ -224,103 +307,12 @@ function App() {
                         new Decimal(secondaryValue).minus(secondaryRange.step).toString(),
                       )
                     }
+                    disabled={isUpdatingQuote}
                   />
                 }
               />
             </Box>
           </Stack>
-
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 2, md: 3 },
-              borderRadius: 4,
-              backgroundColor: 'rgba(247, 250, 255, 0.8)',
-            }}
-          >
-            <Stack spacing={2.5}>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                  Ручная проверка API
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  Тесты не вызывают сеть автоматически. Запрос уходит только по нажатию
-                  кнопки, а повторный запуск кратко блокируется из-за лимита API.
-                </Typography>
-              </Box>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                <Button
-                  variant="contained"
-                  onClick={() => handleManualApiCheck('forward')}
-                  disabled={isApiDisabled}
-                >
-                  Проверить слева направо
-                </Button>
-                <Button
-                  variant="outlined"
-                  onClick={() => handleManualApiCheck('reverse')}
-                  disabled={isApiDisabled}
-                >
-                  Проверить справа налево
-                </Button>
-              </Stack>
-
-              {apiDirection && (
-                <Typography variant="body2" color="text.secondary">
-                  Режим: {apiDirection === 'forward' ? 'слева направо' : 'справа налево'}
-                </Typography>
-              )}
-
-              {apiError && <Alert severity="error">{apiError}</Alert>}
-
-              <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} useFlexGap>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                    Request
-                  </Typography>
-                  <Box
-                    component="pre"
-                    sx={{
-                      m: 0,
-                      p: 2,
-                      overflowX: 'auto',
-                      borderRadius: 3,
-                      bgcolor: '#0f172a',
-                      color: '#dbeafe',
-                      fontSize: '0.875rem',
-                    }}
-                  >
-                    {apiRequest ? formatDebugJson(apiRequest) : 'Нажмите кнопку для отправки запроса'}
-                  </Box>
-                </Box>
-
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                    Response
-                  </Typography>
-                  <Box
-                    component="pre"
-                    sx={{
-                      m: 0,
-                      p: 2,
-                      overflowX: 'auto',
-                      borderRadius: 3,
-                      bgcolor: '#111827',
-                      color: '#d1fae5',
-                      fontSize: '0.875rem',
-                    }}
-                  >
-                    {isApiLoading
-                      ? 'Loading...'
-                      : apiResponse
-                        ? formatDebugJson(apiResponse)
-                        : 'Ответ пока не получен'}
-                  </Box>
-                </Box>
-              </Stack>
-            </Stack>
-          </Paper>
         </Stack>
       </Paper>
     </main>

@@ -8,6 +8,7 @@ type AmountFieldProps = {
   step: string;
   onChange: (nextValue: string) => void;
   onBlur?: () => void;
+  disabled?: boolean;
   scale: React.ReactNode;
 };
 
@@ -19,6 +20,7 @@ export function AmountField({
   step,
   onChange,
   onBlur,
+  disabled = false,
   scale,
 }: AmountFieldProps) {
   return (
@@ -46,6 +48,7 @@ export function AmountField({
 
           <InputBase
             value={value}
+            disabled={disabled}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
             onKeyDown={(event) => {
