@@ -112,10 +112,10 @@ function App() {
               Exchange form preview
             </Typography>
             <Typography variant="h3" sx={{ mt: 1, fontWeight: 700 }}>
-              РњРёРЅРёРјР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ С„РѕСЂРјС‹ СЂР°СЃС‡РµС‚Р°
+              Минимальная версия формы расчета
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
-              РџРѕРєР° Р±РµР· API: РїРµСЂРµСЃС‡РµС‚ СЂР°Р±РѕС‚Р°РµС‚ Р»РѕРєР°Р»СЊРЅРѕ РїРѕ РїСЂР°РІРёР»Сѓ x10 Рё /10.
+              Пока без API: пересчет работает локально по правилу x10 и /10.
             </Typography>
           </Box>
 
@@ -127,7 +127,7 @@ function App() {
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="РћС‚РґР°СЋ"
+                label="Отдаю"
                 value={primaryInput.displayValue}
                 min={primaryRange.min}
                 max={primaryRange.max}
@@ -155,7 +155,7 @@ function App() {
 
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="РџРѕР»СѓС‡Р°СЋ"
+                label="Получаю"
                 value={secondaryInput.displayValue}
                 min={secondaryRange.min}
                 max={secondaryRange.max}
