@@ -1,7 +1,7 @@
 :root {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  color: #111111;
-  background: #f3f3f3;
+  font-family: Inter, system-ui, sans-serif;
+  color: #1f2937;
+  background: #ffffff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,7 +16,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f3f3f3;
+  background: #ffffff;
 }
 
 #root {
@@ -26,8 +26,8 @@ body {
 .app-shell {
   min-height: 100vh;
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   align-items: flex-start;
   padding: 0;
-  background: #F2F2F2;
+  background: #ffffff;
 }

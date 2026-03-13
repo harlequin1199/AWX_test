@@ -213,24 +213,28 @@ function App() {
     <>
       <DesignOverlay />
       <main className="app-shell">
-        <Stack
-          data-testid="mobile-frame"
-          spacing={0}
+        <Box
+          data-testid="exchange-layout"
           sx={{
-            width: '380px',
-            maxWidth: '380px',
-            minHeight: '532px',
+            width: '100%',
+            maxWidth: '1440px',
             backgroundColor: exchangeTokens.colors.pageBackground,
-            px: exchangeTokens.spacing.shellPaddingX,
+            px: {
+              xs: exchangeTokens.spacing.shellPaddingX,
+              md: '24px',
+              xl: '48px',
+            },
             pt: exchangeTokens.spacing.shellPaddingTop,
             pb: exchangeTokens.spacing.shellPaddingBottom,
           }}
         >
           <Stack
-            direction="column"
-            spacing={exchangeTokens.spacing.sectionGap}
+            data-testid="exchange-sections"
+            direction={{ xs: 'column', lg: 'row' }}
+            spacing={0}
             useFlexGap
             sx={{
+              gap: exchangeTokens.spacing.sectionGap,
               alignItems: 'stretch',
             }}
           >
@@ -302,7 +306,7 @@ function App() {
               )}
             </Stack>
           )}
-        </Stack>
+        </Box>
       </main>
     </>
   );

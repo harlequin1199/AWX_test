@@ -331,7 +331,7 @@ describe('App exchange form', () => {
     });
   });
 
-  it('matches the mobile 380px screen frame and section spacing', async () => {
+  it('renders the exchange form inside the responsive layout shell', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
 
     render(<App />);
@@ -340,20 +340,12 @@ describe('App exchange form', () => {
       expect(calculatePairAmount).toHaveBeenCalledTimes(1);
     });
 
-    const appShell = document.querySelector('.app-shell');
-    const mainStack = appShell?.firstElementChild;
+    expect(screen.queryAllByTestId('mobile-frame')).toHaveLength(0);
 
-    expect(appShell).toBeTruthy();
-    expect(mainStack).toBeTruthy();
-    expect(window.getComputedStyle(mainStack as Element).maxWidth).toBe('380px');
-    expect(window.getComputedStyle(mainStack as Element).paddingLeft).toBe(
-      exchangeTokens.spacing.shellPaddingX,
-    );
-    expect(window.getComputedStyle(mainStack as Element).paddingRight).toBe(
-      exchangeTokens.spacing.shellPaddingX,
-    );
-    expect(window.getComputedStyle(mainStack as Element).paddingTop).toBe(
-      exchangeTokens.spacing.shellPaddingTop,
-    );
+    const [layoutShell] = screen.getAllByTestId('exchange-layout');
+    const [sectionStack] = screen.getAllByTestId('exchange-sections');
+
+    expect(window.getComputedStyle(layoutShell).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(window.getComputedStyle(sectionStack).gap).toBe(exchangeTokens.spacing.sectionGap);
   });
 });
