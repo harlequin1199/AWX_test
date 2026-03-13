@@ -62,7 +62,8 @@ const wideLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.wideMin}
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
   const [secondaryRange, setSecondaryRange] = useState(fallbackSecondaryRange);
-  const [secondaryValue, setSecondaryValue] = useState(fallbackSecondaryRange.min);
+  const [secondaryValue, setSecondaryValue] = useState('');
+  const [hasInitialQuote, setHasInitialQuote] = useState(false);
   const [isUpdatingQuote, setIsUpdatingQuote] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -72,7 +73,9 @@ function App() {
   const requestIdRef = useRef(0);
 
   const primaryPercent = toPercentInRange(primaryValue, primaryRange).toFixed(2);
-  const secondaryPercent = toPercentInRange(secondaryValue, secondaryRange).toFixed(2);
+  const secondaryPercent = hasInitialQuote
+    ? toPercentInRange(secondaryValue, secondaryRange).toFixed(2)
+    : '0.00';
 
   const applyCalcResponse = (response: CalcResponse) => {
     const nextSecondaryRange = deriveSecondaryRange(response.price);
@@ -80,6 +83,7 @@ function App() {
     setPrimaryValue(formatPrimaryValue(response.inAmount));
     setSecondaryRange(nextSecondaryRange);
     setSecondaryValue(formatSecondaryValue(response.outAmount, nextSecondaryRange));
+    setHasInitialQuote(true);
   };
 
   const startRequest = async (job: RecalculationJob, requestId: number) => {
@@ -184,6 +188,8 @@ function App() {
     onCommit: commitSecondaryValue,
   });
 
+  const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
+
   const handlePrimaryPercent = (percent: number) => {
     const min = new Decimal(primaryRange.min);
     const max = new Decimal(primaryRange.max);
@@ -274,13 +280,13 @@ function App() {
               value={secondaryInput.displayValue}
               onChange={secondaryInput.setDisplayValue}
               onBlur={secondaryInput.commitValue}
-              disabled={isUpdatingQuote}
+              disabled={isSecondaryDisabled}
               scale={
                 <ProgressScale
                   ariaLabel={`${receiveLabel} amount presets`}
                   percent={secondaryPercent}
                   onSelectPercent={handleSecondaryPercent}
-                  disabled={isUpdatingQuote}
+                  disabled={isSecondaryDisabled}
                 />
               }
             />
