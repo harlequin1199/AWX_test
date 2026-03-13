@@ -1,7 +1,5 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
-
-import { convertFromPrimary, convertFromSecondary } from './converter';
 import {
   normalizeAmount,
   parseLooseDecimal,
@@ -78,15 +76,5 @@ describe('parseLooseDecimal', () => {
     expect(parseLooseDecimal('')).toBeNull();
     expect(parseLooseDecimal('abc')).toBeNull();
     expect(parseLooseDecimal('--1')).toBeNull();
-  });
-});
-
-describe('local converter', () => {
-  it('multiplies the left amount by ten', () => {
-    expect(convertFromPrimary('10').toFixed(2)).toBe('100.00');
-  });
-
-  it('divides the right amount by ten', () => {
-    expect(convertFromSecondary('125.5').toFixed(2)).toBe('12.55');
   });
 });

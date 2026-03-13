@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
 const { calculatePairAmount } = vi.hoisted(() => ({
@@ -16,11 +16,122 @@ vi.mock('./api/client', async () => {
   };
 });
 
-describe('App API debug panel', () => {
-  it('shows the request and response for a manual left-to-right API check', async () => {
+const startupResponse = {
+  inAmount: 10000,
+  outAmount: 150000,
+  isStraight: true,
+  price: ['15', '0.06666667'],
+};
+
+describe('App exchange form', () => {
+  beforeEach(() => {
+    calculatePairAmount.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('loads the initial quote from the API and derives the right-side range from price', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledWith({
+        inAmount: 10000,
+        outAmount: null,
+      });
+    });
+
+    const amountInputs = screen.getAllByRole('textbox');
+
+    await waitFor(() => {
+      expect(amountInputs[1]).toHaveProperty('value', '150000.00');
+    });
+
+    expect(screen.getByText('Min 150000.00 • Max 1050000000.00 • Step 0.01')).toBeTruthy();
+  });
+
+  it('does not request on every keystroke but recalculates on left blur commits', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
     calculatePairAmount.mockResolvedValueOnce({
-      inAmount: 10000,
-      outAmount: 150000,
+      ...startupResponse,
+      inAmount: 10100,
+      outAmount: 151500,
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const [leftAmount] = await screen.findAllByRole('textbox');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    await user.clear(leftAmount);
+    await user.type(leftAmount, '10100');
+
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    await user.tab();
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: 10100,
+        outAmount: null,
+      });
+    });
+  });
+
+  it('recalculates through the API for right-side Enter commits', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 20000,
+      outAmount: 300000,
+      isStraight: false,
+      price: ['15', '0.06666667'],
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const amountInputs = await screen.findAllByRole('textbox');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    await user.clear(amountInputs[1]);
+    await user.type(amountInputs[1], '300000');
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: null,
+        outAmount: 300000,
+      });
+    });
+
+    await waitFor(() => {
+      expect(amountInputs[0]).toHaveProperty('value', '20000');
+    });
+  });
+
+  it('commits percent and step button changes through the API', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507500,
+      outAmount: 262612500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507600,
+      outAmount: 262614000,
       isStraight: true,
       price: ['15', '0.06666667'],
     });
@@ -29,10 +140,81 @@ describe('App API debug panel', () => {
 
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Проверить слева направо' }));
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
 
-    expect(await screen.findByText(/"pairId": 133/)).toBeTruthy();
-    expect(await screen.findByText(/"outAmount": 150000/)).toBeTruthy();
+    await user.click(screen.getAllByRole('button', { name: '25%' })[0]);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: 17507500,
+        outAmount: null,
+      });
+    });
+
+    await user.click(screen.getAllByRole('button', { name: '+10' })[0]);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(3, {
+        inAmount: 17507600,
+        outAmount: null,
+      });
+    });
+  });
+
+  it('limits recalculation requests to one per second', async () => {
+    vi.useFakeTimers();
+
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507500,
+      outAmount: 262612500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    render(<App />);
+
+    await Promise.resolve();
     expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getAllByRole('button', { name: '25%' })[0]);
+
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(500);
+    await Promise.resolve();
+    expect(calculatePairAmount).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows loading and error states in the form UI', async () => {
+    let rejectRequest: ((reason?: unknown) => void) | undefined;
+    calculatePairAmount.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectRequest = reject;
+        }),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByText('Updating quote...')).toBeTruthy();
+    const leftInputs = screen.getAllByRole('textbox', { name: 'Отдаю amount' });
+    const percentButtons = screen.getAllByRole('button', { name: '25%' });
+    expect(leftInputs.at(-1)).toHaveProperty('disabled', true);
+    expect(percentButtons.at(-1)).toHaveProperty('disabled', true);
+
+    rejectRequest?.(new Error('API unavailable'));
+
+    expect(await screen.findByText('API unavailable')).toBeTruthy();
+
+    await waitFor(() => {
+      expect(screen.queryByText('Updating quote...')).toBeNull();
+    });
   });
 });

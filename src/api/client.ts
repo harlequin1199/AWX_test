@@ -17,6 +17,13 @@ export type CalcRequest = CalcPayload & {
   pairId: number;
 };
 
+export type CalcResponse = {
+  inAmount: number;
+  outAmount: number;
+  isStraight: boolean;
+  price: [string, string];
+};
+
 export function buildCalcPayload(
   direction: CalcDirection,
   primaryValue: string,
@@ -29,24 +36,26 @@ export function buildCalcPayload(
   };
 }
 
-export async function calculatePairAmount(payload: CalcPayload) {
-  const request = {
+export function buildCalcRequest(payload: CalcPayload): CalcRequest {
+  return {
     pairId: apiConfig.pairId,
     ...payload,
   };
+}
 
+export async function calculatePairAmount(payload: CalcPayload): Promise<CalcResponse> {
   const response = await fetch(`${API_BASE}/change/user/pair/calc`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       serial: apiConfig.serial,
     },
-    body: JSON.stringify(request),
+    body: JSON.stringify(buildCalcRequest(payload)),
   });
 
   if (!response.ok) {
     throw new Error(`AWX API request failed with status ${response.status}`);
   }
 
-  return response.json();
+  return response.json() as Promise<CalcResponse>;
 }

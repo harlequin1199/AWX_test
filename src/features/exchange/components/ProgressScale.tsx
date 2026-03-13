@@ -7,6 +7,7 @@ type ProgressScaleProps = {
   onSelectPercent: (percent: number) => void;
   onIncrement: () => void;
   onDecrement: () => void;
+  disabled?: boolean;
 };
 
 export function ProgressScale({
@@ -14,6 +15,7 @@ export function ProgressScale({
   onSelectPercent,
   onIncrement,
   onDecrement,
+  disabled = false,
 }: ProgressScaleProps) {
   const numericPercent = Number(percent);
 
@@ -29,7 +31,7 @@ export function ProgressScale({
       </Stack>
 
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-        <Button variant="outlined" onClick={onDecrement}>
+        <Button variant="outlined" onClick={onDecrement} disabled={disabled}>
           -10
         </Button>
 
@@ -38,13 +40,14 @@ export function ProgressScale({
             key={stop}
             variant={numericPercent >= stop ? 'contained' : 'outlined'}
             onClick={() => onSelectPercent(stop)}
+            disabled={disabled}
             sx={{ minWidth: 78, borderRadius: 999 }}
           >
             {stop}%
           </Button>
         ))}
 
-        <Button variant="outlined" onClick={onIncrement}>
+        <Button variant="outlined" onClick={onIncrement} disabled={disabled}>
           +10
         </Button>
       </Stack>
