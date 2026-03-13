@@ -293,23 +293,11 @@ function App() {
           </Box>
         </Stack>
 
-        {(isUpdatingQuote || apiError) && (
+        {apiError && (
           <Stack
             spacing={0.5}
             sx={{ minHeight: 24, mt: exchangeTokens.spacing.statusMarginTop }}
           >
-            {isUpdatingQuote && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: exchangeTokens.colors.statusMuted,
-                  fontFamily: exchangeTokens.typography.fontFamily,
-                  letterSpacing: '0.01em',
-                }}
-              >
-                Updating quote...
-              </Typography>
-            )}
             {apiError && (
               <Typography
                 variant="caption"

@@ -139,9 +139,7 @@ describe('App exchange form', () => {
       expect(calculatePairAmount).toHaveBeenCalledTimes(1);
     });
 
-    const percentButtons = screen
-      .getAllByRole('button')
-      .filter((button) => button.textContent === '25%');
+    const percentButtons = screen.getAllByRole('button', { name: '25%' });
 
     expect(percentButtons.length).toBeGreaterThanOrEqual(2);
     percentButtons.forEach((button) => {
@@ -381,7 +379,11 @@ describe('App exchange form', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Updating quote...')).toBeTruthy();
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.queryByText('Updating quote...')).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
     const leftInputs = screen.getAllByRole('textbox');
     const percentButtons = screen.getAllByRole('button', { name: '25%' });
@@ -391,10 +393,6 @@ describe('App exchange form', () => {
     rejectRequest?.(new Error('API unavailable'));
 
     expect(await screen.findByText('API unavailable')).toBeTruthy();
-
-    await waitFor(() => {
-      expect(screen.queryByText('Updating quote...')).toBeNull();
-    });
   });
 
   it('renders the exchange form inside the responsive layout shell', async () => {
