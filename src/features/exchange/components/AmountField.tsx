@@ -48,6 +48,11 @@ export function AmountField({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
             inputProps={{
               inputMode: 'decimal',
               'aria-label': `${label} amount`,
