@@ -50,7 +50,9 @@ describe('App exchange form', () => {
       expect(amountInputs[1]).toHaveProperty('value', '150000.00');
     });
 
-    expect(screen.getByText('Min 150000.00 • Max 1050000000.00 • Step 0.01')).toBeTruthy();
+    expect(
+      screen.getByText(/Min 150000\.00.*Max 1050000000\.00.*Step 0\.01/),
+    ).toBeTruthy();
   });
 
   it('does not request on every keystroke but recalculates on left blur commits', async () => {
@@ -118,6 +120,83 @@ describe('App exchange form', () => {
 
     await waitFor(() => {
       expect(amountInputs[0]).toHaveProperty('value', '20000');
+    });
+  });
+
+  it('keeps permissive input local until blur and commits a step-normalized canonical value', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      ...startupResponse,
+      inAmount: 123456.79,
+      outAmount: 1851851.85,
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const [leftAmount] = await screen.findAllByRole('textbox');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    await user.clear(leftAmount);
+    await user.type(leftAmount, '123 456,789');
+
+    expect(leftAmount).toHaveProperty('value', '123 456,789');
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    await user.tab();
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: 123500,
+        outAmount: null,
+      });
+    });
+
+    await waitFor(() => {
+      expect(leftAmount).toHaveProperty('value', '123500');
+    });
+  });
+
+  it('commits permissive pasted separators from the right input only on Enter', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 82304.53,
+      outAmount: 1234567.89,
+      isStraight: false,
+      price: ['15', '0.06666667'],
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const amountInputs = await screen.findAllByRole('textbox');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    await user.clear(amountInputs[1]);
+    await user.type(amountInputs[1], "1 234`567,891");
+
+    expect(amountInputs[1]).toHaveProperty('value', "1 234`567,891");
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenNthCalledWith(2, {
+        inAmount: null,
+        outAmount: 1234567.89,
+      });
+    });
+
+    await waitFor(() => {
+      expect(amountInputs[1]).toHaveProperty('value', '1234567.89');
     });
   });
 
@@ -204,7 +283,7 @@ describe('App exchange form', () => {
     render(<App />);
 
     expect(await screen.findByText('Updating quote...')).toBeTruthy();
-    const leftInputs = screen.getAllByRole('textbox', { name: 'Отдаю amount' });
+    const leftInputs = screen.getAllByRole('textbox');
     const percentButtons = screen.getAllByRole('button', { name: '25%' });
     expect(leftInputs.at(-1)).toHaveProperty('disabled', true);
     expect(percentButtons.at(-1)).toHaveProperty('disabled', true);

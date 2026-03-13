@@ -24,23 +24,31 @@ export function AmountField({
   scale,
 }: AmountFieldProps) {
   return (
-    <Stack spacing={2.5}>
+    <Stack spacing={1.75}>
       <Box
         sx={{
           borderBottom: '1px solid',
-          borderColor: 'divider',
-          pb: 1.5,
+          borderColor: 'rgba(16, 32, 51, 0.12)',
+          pb: { xs: 1.5, md: 2 },
+          opacity: disabled ? 0.72 : 1,
+          transition: 'opacity 160ms ease',
         }}
       >
-        <Stack direction="row" alignItems="baseline" spacing={1.5}>
+        <Stack
+          direction="row"
+          alignItems="baseline"
+          spacing={{ xs: 1, md: 1.5 }}
+          sx={{ minWidth: 0 }}
+        >
           <Typography
             component="label"
-            variant="h2"
             sx={{
-              color: 'primary.main',
-              fontSize: { xs: '2rem', md: '2.5rem' },
-              lineHeight: 1,
+              flexShrink: 0,
+              color: '#2389d1',
+              fontSize: { xs: '2rem', md: '2.6rem' },
+              lineHeight: 1.05,
               fontWeight: 700,
+              letterSpacing: '-0.04em',
             }}
           >
             {label}
@@ -63,9 +71,14 @@ export function AmountField({
             sx={{
               flex: 1,
               minWidth: 0,
-              fontSize: { xs: '2.5rem', md: '3.5rem' },
-              lineHeight: 1,
-              fontWeight: 600,
+              color: 'text.primary',
+              '& .MuiInputBase-input': {
+                p: 0,
+                fontSize: { xs: '3.1rem', md: '4.25rem' },
+                lineHeight: 1,
+                fontWeight: 600,
+                letterSpacing: '-0.05em',
+              },
             }}
           />
         </Stack>
@@ -73,8 +86,12 @@ export function AmountField({
 
       {scale}
 
-      <Typography variant="caption" color="text.secondary">
-        Min {min} • Max {max} • Step {step}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ px: 0.25, fontSize: '0.76rem', letterSpacing: '0.01em' }}
+      >
+        Min {min} {'\u2022'} Max {max} {'\u2022'} Step {step}
       </Typography>
     </Stack>
   );

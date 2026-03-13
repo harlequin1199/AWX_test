@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Decimal from 'decimal.js';
-import { Alert, Box, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  CircularProgress,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
 import {
   calculatePairAmount,
   type CalcDirection,
@@ -210,52 +217,94 @@ function App() {
         elevation={0}
         sx={{
           width: '100%',
-          maxWidth: 1400,
-          p: { xs: 2, md: 4, xl: 6 },
-          borderRadius: 6,
+          maxWidth: 1480,
+          px: { xs: 2.5, sm: 3.5, md: 4.5 },
+          py: { xs: 3, md: 4 },
+          borderRadius: { xs: 5, md: 7 },
           border: '1px solid',
-          borderColor: 'divider',
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          boxShadow: '0 20px 60px rgba(28, 49, 84, 0.12)',
+          borderColor: 'rgba(16, 32, 51, 0.08)',
+          background:
+            'linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(249, 251, 255, 0.92) 100%)',
+          boxShadow: '0 24px 72px rgba(28, 49, 84, 0.12)',
+          '@media (min-width:1400px)': {
+            px: 7,
+            py: 5,
+          },
         }}
       >
-        <Stack spacing={4}>
-          <Box>
-            <Typography
-              variant="overline"
-              sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.12em' }}
-            >
-              Exchange form preview
-            </Typography>
-            <Typography variant="h3" sx={{ mt: 1, fontWeight: 700 }}>
-              Минимальная версия формы расчета
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
-              Форма вызывает AWX API только после коммита значения, чтобы сохранить
-              удобный ввод и не делать запросы на каждый символ.
-            </Typography>
-          </Box>
+        <Stack spacing={{ xs: 3, md: 4 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'flex-start', sm: 'flex-start' }}
+            spacing={2}
+          >
+            <Box sx={{ maxWidth: 620 }}>
+              <Typography
+                variant="overline"
+                sx={{ color: 'primary.main', fontWeight: 800, letterSpacing: '0.14em' }}
+              >
+                Exchange form preview
+              </Typography>
+              <Typography variant="h3" sx={{ mt: 1, fontWeight: 700 }}>
+                РњРёРЅРёРјР°Р»СЊРЅР°СЏ РІРµСЂСЃРёСЏ С„РѕСЂРјС‹ СЂР°СЃС‡РµС‚Р°
+              </Typography>
+              <Typography
+                variant="body1"
+                color="text.secondary"
+                sx={{ mt: 1.25, maxWidth: 56, display: { xs: 'none', md: 'block' } }}
+              >
+                Р¤РѕСЂРјР° РІС‹Р·С‹РІР°РµС‚ AWX API С‚РѕР»СЊРєРѕ РїРѕСЃР»Рµ РєРѕРјРјРёС‚Р° Р·РЅР°С‡РµРЅРёСЏ, С‡С‚РѕР±С‹ СЃРѕС…СЂР°РЅРёС‚СЊ
+                СѓРґРѕР±РЅС‹Р№ РІРІРѕРґ Рё РЅРµ РґРµР»Р°С‚СЊ Р·Р°РїСЂРѕСЃС‹ РЅР° РєР°Р¶РґС‹Р№ СЃРёРјРІРѕР».
+              </Typography>
+            </Box>
 
-          <Stack spacing={1.5}>
-            {isUpdatingQuote && (
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                <CircularProgress size={18} />
-                <Typography variant="body2">Updating quote...</Typography>
-              </Stack>
-            )}
+            <Stack spacing={1} sx={{ minWidth: { sm: 220 }, width: { xs: '100%', sm: 'auto' } }}>
+              {isUpdatingQuote && (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  alignItems="center"
+                  justifyContent={{ xs: 'flex-start', sm: 'flex-end' }}
+                  sx={{
+                    alignSelf: { xs: 'stretch', sm: 'flex-end' },
+                    px: 1.25,
+                    py: 0.75,
+                    borderRadius: 999,
+                    backgroundColor: 'rgba(35, 137, 209, 0.08)',
+                  }}
+                >
+                  <CircularProgress size={16} />
+                  <Typography variant="body2">Updating quote...</Typography>
+                </Stack>
+              )}
 
-            {apiError && <Alert severity="error">{apiError}</Alert>}
+              {apiError && (
+                <Alert severity="error" sx={{ py: 0.25 }}>
+                  {apiError}
+                </Alert>
+              )}
+            </Stack>
           </Stack>
 
           <Stack
-            direction={{ xs: 'column', lg: 'row' }}
-            spacing={3}
+            direction="column"
+            spacing={{ xs: 5, md: 4 }}
             useFlexGap
-            sx={{ alignItems: 'stretch' }}
+            sx={{
+              alignItems: 'stretch',
+              '@media (min-width:1000px)': {
+                flexDirection: 'row',
+                gap: 28,
+              },
+              '@media (min-width:1400px)': {
+                gap: 40,
+              },
+            }}
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="Отдаю"
+                label="РћС‚РґР°СЋ"
                 value={primaryInput.displayValue}
                 min={primaryRange.min}
                 max={primaryRange.max}
@@ -285,7 +334,7 @@ function App() {
 
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <AmountField
-                label="Получаю"
+                label="РџРѕР»СѓС‡Р°СЋ"
                 value={secondaryInput.displayValue}
                 min={secondaryRange.min}
                 max={secondaryRange.max}

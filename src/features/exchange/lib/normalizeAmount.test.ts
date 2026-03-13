@@ -61,6 +61,10 @@ describe('parseLooseDecimal', () => {
     expect(parseLooseDecimal('1234,56')?.equals(new Decimal('1234.56'))).toBe(true);
   });
 
+  it('accepts whole-number values that use grouping separators only', () => {
+    expect(parseLooseDecimal("1 234`567'890")?.equals(new Decimal('1234567890'))).toBe(true);
+  });
+
   it('treats the last dot or comma as the decimal separator', () => {
     expect(parseLooseDecimal('1,234.56')?.equals(new Decimal('1234.56'))).toBe(true);
     expect(parseLooseDecimal('1.234,56')?.equals(new Decimal('1234.56'))).toBe(true);

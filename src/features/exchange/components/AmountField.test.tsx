@@ -26,4 +26,28 @@ describe('AmountField', () => {
 
     expect(handleBlur).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the raw permissive input value visible while editing', async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+
+    render(
+      <AmountField
+        label="РћС‚РґР°СЋ"
+        value="12 345,67"
+        min="10000"
+        max="70000000"
+        step="100"
+        onChange={handleChange}
+        onBlur={() => {}}
+        scale={null}
+      />,
+    );
+
+    const input = screen.getByLabelText('РћС‚РґР°СЋ amount');
+
+    await user.click(input);
+
+    expect(input).toHaveProperty('value', '12 345,67');
+  });
 });
