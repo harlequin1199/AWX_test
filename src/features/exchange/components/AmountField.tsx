@@ -21,11 +21,13 @@ export function AmountField({
   return (
     <Stack component="section" role="group" aria-label={`${label} exchange amount`}>
       <Stack
+        data-testid="amount-field-header"
         direction="row"
         alignItems="flex-start"
         spacing={1}
         sx={{
           minWidth: 0,
+          justifyContent: 'space-between',
           opacity: disabled ? exchangeTokens.states.disabledOpacity : 1,
           transition: 'opacity 160ms ease',
         }}
@@ -81,6 +83,7 @@ export function AmountField({
       </Stack>
 
       <Divider
+        data-testid="amount-field-divider"
         sx={{
           mt: exchangeTokens.spacing.fieldDividerTop,
           mb: exchangeTokens.spacing.fieldDividerBottom,
