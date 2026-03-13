@@ -45,6 +45,8 @@ describe('exchangeTokens', () => {
       percentButtonWidth: '79px',
       percentButtonHeight: '28px',
       percentButtonRadius: '12px',
+      progressSegmentHeight: '28px',
+      progressSegmentRadius: '12px',
       borderWidth: '1px',
       fieldBorderRadius: '0px',
       fieldPaddingX: '22px',

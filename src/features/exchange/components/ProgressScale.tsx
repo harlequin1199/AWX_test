@@ -1,4 +1,4 @@
-import { Box, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { exchangeTokens } from '../theme/tokens';
 
 const percentStops = [25, 50, 75, 100] as const;
@@ -22,45 +22,54 @@ export function ProgressScale({
     : 0;
 
   return (
-    <Stack spacing={1} sx={{ minWidth: 0 }}>
+    <Box
+      data-testid="progress-scale-segments"
+      sx={{
+        position: 'relative',
+        width: '100%',
+        minWidth: 0,
+        border: `1px solid ${exchangeTokens.colors.border}`,
+        borderRadius: exchangeTokens.geometry.progressSegmentRadius,
+        backgroundColor: exchangeTokens.colors.progressRail,
+        overflow: 'hidden',
+      }}
+    >
       <Box
         aria-hidden="true"
-        data-testid="progress-scale-rail"
+        data-testid="progress-scale-fill"
+        style={{ width: `${exactPercent.toFixed(2)}%` }}
         sx={{
-          position: 'relative',
-          width: '100%',
-          height: exchangeTokens.geometry.progressRailHeight,
-          borderRadius: exchangeTokens.geometry.progressRailRadius,
-          backgroundColor: exchangeTokens.colors.progressRail,
-          overflow: 'hidden',
+          position: 'absolute',
+          inset: 0,
+          borderRadius: exchangeTokens.geometry.progressSegmentRadius,
+          backgroundColor: exchangeTokens.colors.progressFill,
+          transition: 'width 160ms ease',
         }}
-      >
-        <Box
-          aria-hidden="true"
-          data-testid="progress-scale-fill"
-          style={{ width: `${exactPercent.toFixed(2)}%` }}
-          sx={{
-            height: '100%',
-            borderRadius: exchangeTokens.geometry.progressRailRadius,
-            backgroundColor: exchangeTokens.colors.progressFill,
-            transition: 'width 160ms ease',
-          }}
-        />
-      </Box>
+      />
 
       <ToggleButtonGroup
         value={null}
         aria-label={ariaLabel}
         sx={{
           display: 'flex',
-          gap: exchangeTokens.spacing.controlGap,
+          position: 'relative',
+          width: '100%',
           minWidth: 0,
+          backgroundColor: 'transparent',
+          '& .MuiToggleButtonGroup-firstButton': {
+            borderTopLeftRadius: exchangeTokens.geometry.progressSegmentRadius,
+            borderBottomLeftRadius: exchangeTokens.geometry.progressSegmentRadius,
+          },
+          '& .MuiToggleButtonGroup-lastButton': {
+            borderTopRightRadius: exchangeTokens.geometry.progressSegmentRadius,
+            borderBottomRightRadius: exchangeTokens.geometry.progressSegmentRadius,
+          },
           '& .MuiToggleButtonGroup-grouped': {
             margin: 0,
-            borderRadius: exchangeTokens.geometry.percentButtonRadius,
-            border: `1px solid ${exchangeTokens.colors.border}`,
+            borderRadius: 0,
+            border: 0,
             '&:not(:first-of-type)': {
-              borderLeft: `1px solid ${exchangeTokens.colors.border}`,
+              boxShadow: `inset ${exchangeTokens.geometry.borderWidth} 0 0 ${exchangeTokens.colors.border}`,
             },
           },
         }}
@@ -72,30 +81,28 @@ export function ProgressScale({
             onClick={() => onSelectPercent(stop)}
             disabled={disabled}
             sx={{
-              minWidth: exchangeTokens.geometry.percentButtonWidth,
-              height: exchangeTokens.geometry.percentButtonHeight,
+              flex: 1,
+              minWidth: 0,
+              height: exchangeTokens.geometry.progressSegmentHeight,
               px: 0,
-              borderRadius: exchangeTokens.geometry.percentButtonRadius,
+              position: 'relative',
+              zIndex: 1,
               fontFamily: exchangeTokens.typography.fontFamily,
               fontSize: exchangeTokens.typography.percent.fontSize,
               lineHeight: exchangeTokens.typography.percent.lineHeight,
               fontWeight: exchangeTokens.typography.percent.fontWeight,
               textTransform: 'none',
               color: exchangeTokens.colors.textMuted,
-              backgroundColor: exchangeTokens.colors.surface,
-              border: `1px solid ${exchangeTokens.colors.border}`,
+              backgroundColor: 'transparent',
               '&:hover': {
-                backgroundColor: exchangeTokens.colors.surface,
-                border: `1px solid ${exchangeTokens.colors.border}`,
+                backgroundColor: 'transparent',
               },
               '&.Mui-selected': {
                 color: exchangeTokens.colors.textMuted,
-                backgroundColor: exchangeTokens.colors.surface,
-                border: `1px solid ${exchangeTokens.colors.border}`,
+                backgroundColor: 'transparent',
               },
               '&.Mui-selected:hover': {
-                backgroundColor: exchangeTokens.colors.surface,
-                border: `1px solid ${exchangeTokens.colors.border}`,
+                backgroundColor: 'transparent',
               },
               '&.Mui-disabled': {
                 color: exchangeTokens.colors.textMuted,
@@ -107,6 +114,6 @@ export function ProgressScale({
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-    </Stack>
+    </Box>
   );
 }
