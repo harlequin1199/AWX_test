@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import Decimal from 'decimal.js';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import {
+  buildCalcPayload,
+  calculatePairAmount,
+  type CalcDirection,
+  type CalcRequest,
+} from './api/client';
 import { AmountField } from './features/exchange/components/AmountField';
 import { ProgressScale } from './features/exchange/components/ProgressScale';
 import { useEditableAmount } from './features/exchange/hooks/useEditableAmount';
@@ -34,11 +40,21 @@ function formatSecondaryValue(nextValue: Decimal.Value) {
   return normalizeAmount(nextValue, secondaryRange).toFixed(2);
 }
 
+function formatDebugJson(value: unknown) {
+  return JSON.stringify(value, null, 2);
+}
+
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
   const [secondaryValue, setSecondaryValue] = useState(
     convertFromPrimary(primaryRange.min).toFixed(2),
   );
+  const [apiRequest, setApiRequest] = useState<CalcRequest | null>(null);
+  const [apiResponse, setApiResponse] = useState<unknown>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiDirection, setApiDirection] = useState<CalcDirection | null>(null);
+  const [isApiLoading, setIsApiLoading] = useState(false);
+  const [isApiCoolingDown, setIsApiCoolingDown] = useState(false);
 
   const primaryPercent = toPercentInRange(primaryValue, primaryRange).toFixed(2);
   const secondaryPercent = toPercentInRange(
@@ -88,6 +104,37 @@ function App() {
     commitSecondaryValue(nextValue.toString());
   };
 
+  const handleManualApiCheck = async (direction: CalcDirection) => {
+    const request = buildCalcPayload(direction, primaryValue, secondaryValue);
+
+    setApiDirection(direction);
+    setApiRequest(request);
+    setApiResponse(null);
+    setApiError(null);
+    setIsApiLoading(true);
+
+    try {
+      const response = await calculatePairAmount({
+        inAmount: request.inAmount,
+        outAmount: request.outAmount,
+      });
+
+      setApiResponse(response);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unknown API request error';
+      setApiError(message);
+    } finally {
+      setIsApiLoading(false);
+      setIsApiCoolingDown(true);
+      window.setTimeout(() => {
+        setIsApiCoolingDown(false);
+      }, 1000);
+    }
+  };
+
+  const isApiDisabled = isApiLoading || isApiCoolingDown;
+
   return (
     <main className="app-shell">
       <Paper
@@ -115,7 +162,8 @@ function App() {
               Минимальная версия формы расчета
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }}>
-              Пока без API: пересчет работает локально по правилу x10 и /10.
+              Основной пересчет пока локальный по правилу x10 и /10, а API ниже
+              вызывается только вручную для безопасной проверки.
             </Typography>
           </Box>
 
@@ -181,6 +229,98 @@ function App() {
               />
             </Box>
           </Stack>
+
+          <Paper
+            variant="outlined"
+            sx={{
+              p: { xs: 2, md: 3 },
+              borderRadius: 4,
+              backgroundColor: 'rgba(247, 250, 255, 0.8)',
+            }}
+          >
+            <Stack spacing={2.5}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  Ручная проверка API
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  Тесты не вызывают сеть автоматически. Запрос уходит только по нажатию
+                  кнопки, а повторный запуск кратко блокируется из-за лимита API.
+                </Typography>
+              </Box>
+
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                <Button
+                  variant="contained"
+                  onClick={() => handleManualApiCheck('forward')}
+                  disabled={isApiDisabled}
+                >
+                  Проверить слева направо
+                </Button>
+                <Button
+                  variant="outlined"
+                  onClick={() => handleManualApiCheck('reverse')}
+                  disabled={isApiDisabled}
+                >
+                  Проверить справа налево
+                </Button>
+              </Stack>
+
+              {apiDirection && (
+                <Typography variant="body2" color="text.secondary">
+                  Режим: {apiDirection === 'forward' ? 'слева направо' : 'справа налево'}
+                </Typography>
+              )}
+
+              {apiError && <Alert severity="error">{apiError}</Alert>}
+
+              <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} useFlexGap>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    Request
+                  </Typography>
+                  <Box
+                    component="pre"
+                    sx={{
+                      m: 0,
+                      p: 2,
+                      overflowX: 'auto',
+                      borderRadius: 3,
+                      bgcolor: '#0f172a',
+                      color: '#dbeafe',
+                      fontSize: '0.875rem',
+                    }}
+                  >
+                    {apiRequest ? formatDebugJson(apiRequest) : 'Нажмите кнопку для отправки запроса'}
+                  </Box>
+                </Box>
+
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                    Response
+                  </Typography>
+                  <Box
+                    component="pre"
+                    sx={{
+                      m: 0,
+                      p: 2,
+                      overflowX: 'auto',
+                      borderRadius: 3,
+                      bgcolor: '#111827',
+                      color: '#d1fae5',
+                      fontSize: '0.875rem',
+                    }}
+                  >
+                    {isApiLoading
+                      ? 'Loading...'
+                      : apiResponse
+                        ? formatDebugJson(apiResponse)
+                        : 'Ответ пока не получен'}
+                  </Box>
+                </Box>
+              </Stack>
+            </Stack>
+          </Paper>
         </Stack>
       </Paper>
     </main>
