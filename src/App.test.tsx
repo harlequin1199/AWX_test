@@ -67,6 +67,8 @@ describe('App exchange form', () => {
     expect(screen.queryAllByText(/Min .* Max .* Step/i)).toHaveLength(0);
     expect(screen.queryByRole('button', { name: '+10' })).toBeNull();
     expect(screen.queryByRole('button', { name: '-10' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /hide overlay/i })).toBeNull();
+    expect(screen.queryByRole('slider', { name: /overlay opacity/i })).toBeNull();
   });
 
   it('renders percentage controls as toggle buttons', async () => {

@@ -15,7 +15,6 @@ import {
   toPercentInRange,
 } from './features/exchange/lib/normalizeAmount';
 import { exchangeTokens } from './features/exchange/theme/tokens';
-import { DesignOverlay } from './DesignOverlay';
 
 const primaryRange = {
   min: '10000',
@@ -212,118 +211,115 @@ function App() {
   }, []);
 
   return (
-    <>
-      <DesignOverlay />
-      <main className="app-shell">
-        <Box
-          data-testid="exchange-layout"
+    <main className="app-shell">
+      <Box
+        data-testid="exchange-layout"
+        sx={{
+          width: '100%',
+          backgroundColor: exchangeTokens.colors.pageBackground,
+          px: exchangeTokens.spacing.shellPaddingX,
+          pt: exchangeTokens.spacing.shellPaddingTop,
+          pb: exchangeTokens.spacing.shellPaddingBottom,
+          [wideLayoutQuery]: {
+            px: exchangeTokens.spacing.shellPaddingXWide,
+          },
+        }}
+      >
+        <Stack
+          data-testid="exchange-sections"
+          direction="column"
+          spacing={0}
+          useFlexGap
           sx={{
-            width: '100%',
-            backgroundColor: exchangeTokens.colors.pageBackground,
-            px: exchangeTokens.spacing.shellPaddingX,
-            pt: exchangeTokens.spacing.shellPaddingTop,
-            pb: exchangeTokens.spacing.shellPaddingBottom,
-            [wideLayoutQuery]: {
-              px: exchangeTokens.spacing.shellPaddingXWide,
+            gap: exchangeTokens.spacing.sectionGap,
+            alignItems: 'stretch',
+            [rowLayoutQuery]: {
+              flexDirection: 'row',
             },
           }}
         >
-          <Stack
-            data-testid="exchange-sections"
-            direction="column"
-            spacing={0}
-            useFlexGap
+          <Box
             sx={{
-              gap: exchangeTokens.spacing.sectionGap,
-              alignItems: 'stretch',
-              [rowLayoutQuery]: {
-                flexDirection: 'row',
-              },
+              flex: 1,
+              minWidth: 0,
+              width: '100%',
             }}
           >
-            <Box
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                width: '100%',
-              }}
-            >
-              <AmountField
-                label={giveLabel}
-                value={primaryInput.displayValue}
-                onChange={primaryInput.setDisplayValue}
-                onBlur={primaryInput.commitValue}
-                disabled={isUpdatingQuote}
-                scale={
-                  <ProgressScale
-                    ariaLabel={`${giveLabel} amount presets`}
-                    percent={primaryPercent}
-                    onSelectPercent={handlePrimaryPercent}
-                    disabled={isUpdatingQuote}
-                  />
-                }
-              />
-            </Box>
+            <AmountField
+              label={giveLabel}
+              value={primaryInput.displayValue}
+              onChange={primaryInput.setDisplayValue}
+              onBlur={primaryInput.commitValue}
+              disabled={isUpdatingQuote}
+              scale={
+                <ProgressScale
+                  ariaLabel={`${giveLabel} amount presets`}
+                  percent={primaryPercent}
+                  onSelectPercent={handlePrimaryPercent}
+                  disabled={isUpdatingQuote}
+                />
+              }
+            />
+          </Box>
 
-            <Box
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                width: '100%',
-              }}
-            >
-              <AmountField
-                label={receiveLabel}
-                value={secondaryInput.displayValue}
-                onChange={secondaryInput.setDisplayValue}
-                onBlur={secondaryInput.commitValue}
-                disabled={isUpdatingQuote}
-                scale={
-                  <ProgressScale
-                    ariaLabel={`${receiveLabel} amount presets`}
-                    percent={secondaryPercent}
-                    onSelectPercent={handleSecondaryPercent}
-                    disabled={isUpdatingQuote}
-                  />
-                }
-              />
-            </Box>
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              width: '100%',
+            }}
+          >
+            <AmountField
+              label={receiveLabel}
+              value={secondaryInput.displayValue}
+              onChange={secondaryInput.setDisplayValue}
+              onBlur={secondaryInput.commitValue}
+              disabled={isUpdatingQuote}
+              scale={
+                <ProgressScale
+                  ariaLabel={`${receiveLabel} amount presets`}
+                  percent={secondaryPercent}
+                  onSelectPercent={handleSecondaryPercent}
+                  disabled={isUpdatingQuote}
+                />
+              }
+            />
+          </Box>
+        </Stack>
+
+        {(isUpdatingQuote || apiError) && (
+          <Stack
+            spacing={0.5}
+            sx={{ minHeight: 24, mt: exchangeTokens.spacing.statusMarginTop }}
+          >
+            {isUpdatingQuote && (
+              <Typography
+                variant="caption"
+                sx={{
+                  color: exchangeTokens.colors.statusMuted,
+                  fontFamily: exchangeTokens.typography.fontFamily,
+                  letterSpacing: '0.01em',
+                }}
+              >
+                Updating quote...
+              </Typography>
+            )}
+            {apiError && (
+              <Typography
+                variant="caption"
+                sx={{
+                  color: exchangeTokens.colors.error,
+                  fontFamily: exchangeTokens.typography.fontFamily,
+                  letterSpacing: '0.01em',
+                }}
+              >
+                {apiError}
+              </Typography>
+            )}
           </Stack>
-
-          {(isUpdatingQuote || apiError) && (
-            <Stack
-              spacing={0.5}
-              sx={{ minHeight: 24, mt: exchangeTokens.spacing.statusMarginTop }}
-            >
-              {isUpdatingQuote && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: exchangeTokens.colors.statusMuted,
-                    fontFamily: exchangeTokens.typography.fontFamily,
-                    letterSpacing: '0.01em',
-                  }}
-                >
-                  Updating quote...
-                </Typography>
-              )}
-              {apiError && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: exchangeTokens.colors.error,
-                    fontFamily: exchangeTokens.typography.fontFamily,
-                    letterSpacing: '0.01em',
-                  }}
-                >
-                  {apiError}
-                </Typography>
-              )}
-            </Stack>
-          )}
-        </Box>
-      </main>
-    </>
+        )}
+      </Box>
+    </main>
   );
 }
 
