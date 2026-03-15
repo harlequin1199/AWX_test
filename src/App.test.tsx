@@ -1,4 +1,13 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exchangeTokens } from './features/exchange/theme/tokens';
@@ -23,6 +32,21 @@ const startupResponse = {
   isStraight: true,
   price: ['15', '0.06666667'],
 };
+
+function dispatchPointerEvent(
+  element: Element,
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+  clientX: number,
+  pointerId: number,
+) {
+  const event = createEvent[type](element, { pointerId });
+  Object.defineProperties(event, {
+    clientX: { value: clientX },
+    pageX: { value: clientX },
+    x: { value: clientX },
+  });
+  fireEvent(element, event);
+}
 
 describe('App exchange form', () => {
   beforeEach(() => {
@@ -427,6 +451,43 @@ describe('App exchange form', () => {
         outAmount: null,
       });
     });
+  });
+
+  it('commits drag-selected percent through the quote update flow', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 44103700,
+      outAmount: 661555500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+    dispatchPointerEvent(scale, 'pointerUp', 252, 1);
+
+    await waitFor(() =>
+      expect(calculatePairAmount).toHaveBeenLastCalledWith({
+        inAmount: 44103700,
+        outAmount: null,
+      }),
+    );
   });
 
   it('starts the same preset fill animation on both scales immediately after a preset click', async () => {
