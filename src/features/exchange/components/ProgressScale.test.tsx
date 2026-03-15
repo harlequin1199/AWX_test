@@ -56,6 +56,38 @@ describe('ProgressScale', () => {
     expect(onSelectPercent).toHaveBeenCalledWith(50);
   });
 
+  it('renders filled segments as the dominant active layer while inactive segments stay pale', () => {
+    render(
+      <ProgressScale
+        ariaLabel="USDT amount presets"
+        percent="60.00"
+        onSelectPercent={vi.fn()}
+      />,
+    );
+
+    const scales = screen.getAllByRole('group', { name: 'USDT amount presets' });
+    const scale = scales.at(-1);
+
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    const firstFilledButton = within(scale).getByRole('button', { name: '25%' });
+    const partiallyFilledButton = within(scale).getByRole('button', { name: '75%' });
+    const inactiveButton = within(scale).getByRole('button', { name: '100%' });
+
+    expect(window.getComputedStyle(firstFilledButton).backgroundColor).toBe('rgb(22, 138, 205)');
+    expect(window.getComputedStyle(firstFilledButton).borderColor).toBe('rgb(22, 138, 205)');
+    expect(window.getComputedStyle(within(scale).getByTestId('progress-scale-label-fill-25')).color).toBe(
+      'rgb(255, 255, 255)',
+    );
+    expect(window.getComputedStyle(partiallyFilledButton).backgroundColor).toBe(
+      'rgb(233, 238, 242)',
+    );
+    expect(window.getComputedStyle(inactiveButton).backgroundColor).toBe('rgb(233, 238, 242)');
+    expect(window.getComputedStyle(inactiveButton).borderColor).toBe('rgb(219, 219, 219)');
+  });
+
   it('animates only the clicked preset when switching between preset buttons', async () => {
     const user = userEvent.setup();
 

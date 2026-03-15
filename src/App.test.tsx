@@ -111,7 +111,7 @@ describe('App exchange form', () => {
     });
   });
 
-  it('shows helper guidance for both amount fields after the initial quote loads', async () => {
+  it('keeps the idle state visually quiet after the initial quote loads', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
 
     render(<App />);
@@ -123,14 +123,16 @@ describe('App exchange form', () => {
     const leftGroup = screen.getByRole('group', { name: 'RUB exchange amount' });
     const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
 
-    expect(within(leftGroup).getByText(/10.?000/i)).toBeTruthy();
-    expect(within(leftGroup).getByText(/70.?000.?000/i)).toBeTruthy();
-    expect(within(leftGroup).getByText(/steps? of 100/i)).toBeTruthy();
-    expect(within(leftGroup).getByText(/normaliz|round/i)).toBeTruthy();
+    expect(within(leftGroup).queryByText(/10.?000/i)).toBeNull();
+    expect(within(leftGroup).queryByText(/70.?000.?000/i)).toBeNull();
+    expect(within(leftGroup).queryByText(/steps? of 100/i)).toBeNull();
+    expect(within(leftGroup).queryByText(/normaliz|round/i)).toBeNull();
 
-    expect(within(rightGroup).getByText(/decimal/i)).toBeTruthy();
-    expect(within(rightGroup).getByText(/normaliz/i)).toBeTruthy();
-    expect(within(rightGroup).getByText(/blur|enter/i)).toBeTruthy();
+    expect(within(rightGroup).queryByText(/decimal/i)).toBeNull();
+    expect(within(rightGroup).queryByText(/normaliz/i)).toBeNull();
+    expect(within(rightGroup).queryByText(/blur|enter/i)).toBeNull();
+    expect(screen.queryByText(/loading the first quote/i)).toBeNull();
+    expect(screen.queryByText(/couldn.?t update the quote/i)).toBeNull();
   });
 
   it('shows a clear waiting state while the initial quote is loading', async () => {
@@ -194,7 +196,11 @@ describe('App exchange form', () => {
     const inactiveButton = within(primaryScale).getByRole('button', { name: '50%' });
     const activeFill = within(primaryScale).getByTestId('progress-scale-fill-25');
 
+    expect(window.getComputedStyle(activeButton).backgroundColor).toBe('rgb(22, 138, 205)');
     expect(window.getComputedStyle(activeFill).backgroundColor).toBe('rgb(22, 138, 205)');
+    expect(window.getComputedStyle(within(primaryScale).getByTestId('progress-scale-label-fill-25')).color).toBe(
+      'rgb(255, 255, 255)',
+    );
     expect(window.getComputedStyle(inactiveButton).backgroundColor).toBe('rgb(233, 238, 242)');
     expect(window.getComputedStyle(inactiveButton).borderColor).toBe('rgb(219, 219, 219)');
     expect(window.getComputedStyle(activeButton).borderColor).toBe('rgb(22, 138, 205)');

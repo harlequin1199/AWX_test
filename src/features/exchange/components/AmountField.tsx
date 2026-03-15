@@ -22,6 +22,8 @@ export function AmountField({
   helperText,
   statusText,
 }: AmountFieldProps) {
+  const hasMetaText = Boolean(statusText || helperText);
+
   return (
     <Stack component="section" role="group" aria-label={`${label} exchange amount`}>
       <Stack
@@ -103,37 +105,39 @@ export function AmountField({
 
       {scale}
 
-      <Stack spacing={0} sx={{ minHeight: 44 }}>
-        {statusText ? (
-          <Typography
-            variant="caption"
-            sx={{
-              mt: exchangeTokens.spacing.helperTextTop,
-              color: exchangeTokens.colors.statusText,
-              fontFamily: exchangeTokens.typography.fontFamily,
-              letterSpacing: '0.01em',
-            }}
-          >
-            {statusText}
-          </Typography>
-        ) : null}
+      {hasMetaText ? (
+        <Stack spacing={0}>
+          {statusText ? (
+            <Typography
+              variant="caption"
+              sx={{
+                mt: exchangeTokens.spacing.helperTextTop,
+                color: exchangeTokens.colors.statusText,
+                fontFamily: exchangeTokens.typography.fontFamily,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {statusText}
+            </Typography>
+          ) : null}
 
-        {helperText ? (
-          <Typography
-            variant="caption"
-            sx={{
-              mt: statusText
-                ? exchangeTokens.spacing.statusTextTop
-                : exchangeTokens.spacing.helperTextTop,
-              color: exchangeTokens.colors.helperText,
-              fontFamily: exchangeTokens.typography.fontFamily,
-              letterSpacing: '0.01em',
-            }}
-          >
-            {helperText}
-          </Typography>
-        ) : null}
-      </Stack>
+          {helperText ? (
+            <Typography
+              variant="caption"
+              sx={{
+                mt: statusText
+                  ? exchangeTokens.spacing.statusTextTop
+                  : exchangeTokens.spacing.helperTextTop,
+                color: exchangeTokens.colors.helperText,
+                fontFamily: exchangeTokens.typography.fontFamily,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {helperText}
+            </Typography>
+          ) : null}
+        </Stack>
+      ) : null}
     </Stack>
   );
 }

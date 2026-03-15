@@ -229,10 +229,6 @@ function App() {
 
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
   const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
-  const primaryHelperText = `Enter ${formatRangeValue(primaryRange.min)} to ${formatRangeValue(primaryRange.max)} ${giveLabel} in steps of ${formatRangeValue(primaryRange.step)}. We'll normalize it after blur or Enter.`;
-  const secondaryHelperText = hasInitialQuote
-    ? `Current range ${formatRangeValue(secondaryRange.min)} to ${formatRangeValue(secondaryRange.max)} ${receiveLabel}. Decimals are allowed, and we'll normalize the amount after blur or Enter.`
-    : `Decimals are allowed. We'll normalize the amount after blur or Enter once the quote is ready.`;
   const primaryStatusText =
     isUpdatingQuote && hasInitialQuote && pendingDirection === 'forward'
       ? 'Updating the quote...'
@@ -323,7 +319,6 @@ function App() {
               onChange={primaryInput.setDisplayValue}
               onBlur={primaryInput.commitValue}
               disabled={isUpdatingQuote}
-              helperText={primaryHelperText}
               statusText={primaryStatusText}
               scale={
                 <ProgressScale
@@ -352,7 +347,6 @@ function App() {
               onChange={secondaryInput.setDisplayValue}
               onBlur={secondaryInput.commitValue}
               disabled={isSecondaryDisabled}
-              helperText={secondaryHelperText}
               statusText={secondaryStatusText}
               scale={
                 <ProgressScale
