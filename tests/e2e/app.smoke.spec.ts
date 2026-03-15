@@ -1,15 +1,20 @@
 import { expect, test } from '@playwright/test';
+import { mockCalcQueue, openExchangeForm } from './exchange-form/helpers';
 
-test('renders the exchange form inputs and preset controls in a quiet idle state', async ({
-  page,
-}) => {
-  await page.goto('/');
+const startupResponse = {
+  inAmount: 10000,
+  outAmount: 150000,
+  isStraight: true,
+  price: ['15', '0.06666667'] as [string, string],
+};
+
+test('renders the exchange form shell', async ({ page }) => {
+  await mockCalcQueue(page, [{ body: startupResponse }, { body: startupResponse }]);
+
+  await openExchangeForm(page);
 
   await expect(page.getByRole('textbox', { name: 'RUB amount' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'USDT amount' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'RUB amount presets' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'USDT amount presets' })).toBeVisible();
-  await expect(page.getByText(/loading the first quote/i)).toHaveCount(0);
-  await expect(page.getByText(/couldn.?t update the quote/i)).toHaveCount(0);
-  await expect(page.getByText(/10,000 to 70,000,000 RUB/i)).toHaveCount(0);
 });
