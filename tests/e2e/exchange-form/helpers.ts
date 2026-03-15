@@ -12,6 +12,12 @@ export type CalcRequest = {
   outAmount: number | null;
 };
 
+export type MockRouteStep = {
+  body: CalcResponse | Record<string, unknown>;
+  delayMs?: number;
+  status?: number;
+};
+
 async function routeCalcSequence(
   page: Page,
   responses: CalcResponse[],
@@ -43,6 +49,25 @@ export async function trackCalcRequests(page: Page, responses: CalcResponse[]) {
     requests.push(request);
   });
   return requests;
+}
+
+export async function mockCalcQueue(page: Page, queue: MockRouteStep[]) {
+  let index = 0;
+
+  await page.route('**/b2api/change/user/pair/calc', async (route) => {
+    const step = queue[Math.min(index, queue.length - 1)];
+    index += 1;
+
+    if (step.delayMs) {
+      await page.waitForTimeout(step.delayMs);
+    }
+
+    await route.fulfill({
+      status: step.status ?? 200,
+      contentType: 'application/json',
+      body: JSON.stringify(step.body),
+    });
+  });
 }
 
 export async function mockPendingCalc(page: Page) {
