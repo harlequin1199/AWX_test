@@ -1,8 +1,23 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgressScale } from './ProgressScale';
+
+function dispatchPointerEvent(
+  element: Element,
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+  clientX: number,
+  pointerId: number,
+) {
+  const event = createEvent[type](element, { pointerId });
+  Object.defineProperties(event, {
+    clientX: { value: clientX },
+    pageX: { value: clientX },
+    x: { value: clientX },
+  });
+  fireEvent(element, event);
+}
 
 describe('ProgressScale', () => {
   it('fills only the individual buttons while keeping preset buttons clickable', async () => {
@@ -147,8 +162,7 @@ describe('ProgressScale', () => {
     if (!scale) {
       throw new Error('Expected progress scale group to be rendered');
     }
-    Object.defineProperty(scale, 'getBoundingClientRect', {
-      value: () => ({
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
         x: 0,
         y: 0,
         left: 0,
@@ -158,12 +172,11 @@ describe('ProgressScale', () => {
         right: 400,
         bottom: 28,
         toJSON: () => ({}),
-      }),
-    });
+      } as DOMRect);
 
-    fireEvent.pointerDown(scale, { clientX: 20, pointerId: 1 });
-    fireEvent.pointerMove(scale, { clientX: 252, pointerId: 1 });
-    fireEvent.pointerUp(scale, { clientX: 252, pointerId: 1 });
+    dispatchPointerEvent(scale, 'pointerDown', 20, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+    dispatchPointerEvent(scale, 'pointerUp', 252, 1);
 
     expect(onSelectPercent).toHaveBeenCalledWith(63);
   });
@@ -185,8 +198,7 @@ describe('ProgressScale', () => {
     if (!scale) {
       throw new Error('Expected progress scale group to be rendered');
     }
-    Object.defineProperty(scale, 'getBoundingClientRect', {
-      value: () => ({
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
         x: 0,
         y: 0,
         left: 0,
@@ -196,12 +208,11 @@ describe('ProgressScale', () => {
         right: 400,
         bottom: 28,
         toJSON: () => ({}),
-      }),
-    });
+      } as DOMRect);
 
-    fireEvent.pointerDown(scale, { clientX: 40, pointerId: 2 });
-    fireEvent.pointerMove(scale, { clientX: 320, pointerId: 2 });
-    fireEvent.pointerUp(scale, { clientX: 320, pointerId: 2 });
+    dispatchPointerEvent(scale, 'pointerDown', 40, 2);
+    dispatchPointerEvent(scale, 'pointerMove', 320, 2);
+    dispatchPointerEvent(scale, 'pointerUp', 320, 2);
 
     expect(onSelectPercent).not.toHaveBeenCalled();
   });

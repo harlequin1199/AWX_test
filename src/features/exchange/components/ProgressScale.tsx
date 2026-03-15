@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { exchangeTokens } from '../theme/tokens';
 
@@ -14,6 +14,56 @@ type ProgressScaleProps = {
   previewPercent?: string | null;
 };
 
+function percentFromClientX(clientX: number, rect: DOMRect | Pick<DOMRect, 'left' | 'width'>) {
+  if (rect.width <= 0) {
+    return 0;
+  }
+
+  const relativeX = Math.min(rect.width, Math.max(0, clientX - rect.left));
+  return Math.round((relativeX / rect.width) * 100);
+}
+
+function getPointerClientX(event: {
+  clientX: number;
+  pageX?: number;
+  screenX?: number;
+  x?: number;
+  nativeEvent?: {
+    clientX?: number;
+    pageX?: number;
+    screenX?: number;
+    x?: number;
+  };
+}) {
+  const candidates = [
+    event.clientX,
+    event.pageX,
+    event.x,
+    event.nativeEvent?.clientX,
+    event.nativeEvent?.pageX,
+    event.nativeEvent?.x,
+    event.screenX,
+    event.nativeEvent?.screenX,
+  ];
+
+  for (const candidate of candidates) {
+    if (Number.isFinite(candidate)) {
+      return candidate;
+    }
+  }
+
+  return 0;
+}
+
+function getScaleRectFromEventTarget(target: EventTarget | null) {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+
+  const scale = target.closest('[role="group"]');
+  return scale?.getBoundingClientRect() ?? null;
+}
+
 export function ProgressScale({
   ariaLabel,
   percent,
@@ -25,12 +75,33 @@ export function ProgressScale({
 }: ProgressScaleProps) {
   const [localAnimatedStop, setLocalAnimatedStop] = useState<number | null>(null);
   const [localAnimationToken, setLocalAnimationToken] = useState(0);
+  const [dragPercent, setDragPercent] = useState<number | null>(null);
+  const [dragPointerId, setDragPointerId] = useState<number | null>(null);
+  const dragPercentRef = useRef<number | null>(null);
+  const dragMovedRef = useRef(false);
   const effectiveAnimatedStop = animatedStop ?? localAnimatedStop;
   const effectiveAnimationToken = animationToken ?? localAnimationToken;
-  const numericPercent = Number(previewPercent ?? percent);
+  const numericPercent = dragPercent ?? Number(previewPercent ?? percent);
   const exactPercent = Number.isFinite(numericPercent)
     ? Math.min(100, Math.max(0, numericPercent))
     : 0;
+
+  const updateDragPercent = (
+    clientX: number,
+    rect: DOMRect | Pick<DOMRect, 'left' | 'width'>,
+  ) => {
+    const nextPercent = percentFromClientX(clientX, rect);
+    dragPercentRef.current = nextPercent;
+    setDragPercent(nextPercent);
+    return nextPercent;
+  };
+
+  const resetDragState = () => {
+    dragPercentRef.current = null;
+    dragMovedRef.current = false;
+    setDragPercent(null);
+    setDragPointerId(null);
+  };
 
   return (
     <Box
@@ -43,6 +114,57 @@ export function ProgressScale({
       <ToggleButtonGroup
         value={null}
         aria-label={ariaLabel}
+        onPointerDown={(event) => {
+          if (disabled) {
+            return;
+          }
+
+          dragMovedRef.current = false;
+          setDragPointerId(event.pointerId);
+          const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
+          updateDragPercent(getPointerClientX(event), rect);
+          if ('setPointerCapture' in event.currentTarget) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+        }}
+        onPointerMove={(event) => {
+          if (disabled || dragPointerId !== event.pointerId) {
+            return;
+          }
+
+          dragMovedRef.current = true;
+          const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
+          updateDragPercent(getPointerClientX(event), rect);
+        }}
+        onPointerUp={(event) => {
+          if (disabled || dragPointerId !== event.pointerId) {
+            return;
+          }
+
+          const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
+          const nextPercent =
+            dragPercentRef.current ?? updateDragPercent(getPointerClientX(event), rect);
+          const shouldCommit = dragMovedRef.current && nextPercent !== null;
+          resetDragState();
+
+          if ('releasePointerCapture' in event.currentTarget) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+
+          if (shouldCommit) {
+            onSelectPercent(nextPercent);
+          }
+        }}
+        onPointerCancel={(event) => {
+          if (dragPointerId !== event.pointerId) {
+            return;
+          }
+
+          resetDragState();
+          if ('releasePointerCapture' in event.currentTarget) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
         sx={{
           display: 'flex',
           gap: exchangeTokens.spacing.controlGap,
@@ -84,6 +206,9 @@ export function ProgressScale({
               value={stop}
               aria-label={`${stop}%`}
               onClick={() => {
+                if (dragMovedRef.current) {
+                  return;
+                }
                 if (animationToken === undefined) {
                   setLocalAnimatedStop(stop);
                   setLocalAnimationToken((currentToken) => currentToken + 1);
