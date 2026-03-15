@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export type CalcResponse = {
   inAmount: number;
@@ -74,6 +74,13 @@ export async function mockPendingCalc(page: Page) {
   await page.route('**/b2api/change/user/pair/calc', async () => {
     await new Promise(() => {});
   });
+}
+
+export async function readFillStyle(locator: Locator) {
+  return locator.evaluate((node) => ({
+    width: (node as HTMLElement).style.width,
+    transition: (node as HTMLElement).style.transition,
+  }));
 }
 
 export async function openExchangeForm(page: Page) {
