@@ -22,6 +22,12 @@ export async function mockCalcSequence(page: Page, responses: CalcResponse[]) {
   });
 }
 
+export async function mockPendingCalc(page: Page) {
+  await page.route('**/b2api/change/user/pair/calc', async () => {
+    await new Promise(() => {});
+  });
+}
+
 export async function openExchangeForm(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('textbox', { name: 'RUB amount' })).toBeVisible();
