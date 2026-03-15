@@ -29,6 +29,7 @@ test('disables controls and shows updating copy during a preset refresh', async 
 
   await expect(page.getByText(/updating the quote/i)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'RUB amount' })).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'RUB amount' })).toBeEnabled();
 });
 
 test('re-enables the form after the preset quote is applied', async ({ page }) => {
