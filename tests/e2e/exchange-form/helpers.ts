@@ -76,6 +76,20 @@ export async function mockPendingCalc(page: Page) {
   });
 }
 
+export async function mockCalcError(
+  page: Page,
+  status: number,
+  body: Record<string, unknown>,
+) {
+  await page.route('**/b2api/change/user/pair/calc', async (route) => {
+    await route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+  });
+}
+
 export async function readFillStyle(locator: Locator) {
   return locator.evaluate((node) => ({
     width: (node as HTMLElement).style.width,
