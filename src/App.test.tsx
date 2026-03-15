@@ -111,6 +111,60 @@ describe('App exchange form', () => {
     });
   });
 
+  it('shows helper guidance for both amount fields after the initial quote loads', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const leftGroup = screen.getByRole('group', { name: 'RUB exchange amount' });
+    const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
+
+    expect(within(leftGroup).getByText(/10.?000/i)).toBeTruthy();
+    expect(within(leftGroup).getByText(/70.?000.?000/i)).toBeTruthy();
+    expect(within(leftGroup).getByText(/step 100/i)).toBeTruthy();
+    expect(within(leftGroup).getByText(/normaliz|round/i)).toBeTruthy();
+
+    expect(within(rightGroup).getByText(/decimal/i)).toBeTruthy();
+    expect(within(rightGroup).getByText(/normaliz/i)).toBeTruthy();
+    expect(within(rightGroup).getByText(/blur|enter/i)).toBeTruthy();
+  });
+
+  it('shows a clear waiting state while the initial quote is loading', async () => {
+    calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
+    const rightAmount = within(rightGroup).getByRole('textbox', { name: 'USDT amount' });
+
+    expect(screen.getByText(/loading.*quote|quote.*loading|waiting.*quote/i)).toBeTruthy();
+    expect(within(rightGroup).getByText(/loading|waiting/i)).toBeTruthy();
+    expect(rightAmount).toHaveProperty('disabled', true);
+  });
+
+  it('shows retry-oriented error copy instead of only rendering the raw API error', async () => {
+    calculatePairAmount.mockRejectedValueOnce(new Error('API unavailable'));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    expect(
+      await screen.findByText(/couldn.?t update the quote|try again|please try again/i),
+    ).toBeTruthy();
+    expect(screen.queryByText(/^API unavailable$/)).toBeNull();
+  });
+
   it('keeps the UI stripped to mockup-visible elements only', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
 
