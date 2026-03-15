@@ -125,7 +125,7 @@ describe('App exchange form', () => {
 
     expect(within(leftGroup).getByText(/10.?000/i)).toBeTruthy();
     expect(within(leftGroup).getByText(/70.?000.?000/i)).toBeTruthy();
-    expect(within(leftGroup).getByText(/step 100/i)).toBeTruthy();
+    expect(within(leftGroup).getByText(/steps? of 100/i)).toBeTruthy();
     expect(within(leftGroup).getByText(/normaliz|round/i)).toBeTruthy();
 
     expect(within(rightGroup).getByText(/decimal/i)).toBeTruthy();
@@ -163,6 +163,41 @@ describe('App exchange form', () => {
       await screen.findByText(/couldn.?t update the quote|try again|please try again/i),
     ).toBeTruthy();
     expect(screen.queryByText(/^API unavailable$/)).toBeNull();
+  });
+
+  it('renders a stronger active scale segment against pale inactive segments', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 17507500,
+      outAmount: 262612500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const primaryScale = screen.getByRole('group', { name: 'RUB amount presets' });
+
+    await user.click(within(primaryScale).getByRole('button', { name: '25%' }));
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(2);
+    });
+
+    const activeButton = within(primaryScale).getByRole('button', { name: '25%' });
+    const inactiveButton = within(primaryScale).getByRole('button', { name: '50%' });
+    const activeFill = within(primaryScale).getByTestId('progress-scale-fill-25');
+
+    expect(window.getComputedStyle(activeFill).backgroundColor).toBe('rgb(22, 138, 205)');
+    expect(window.getComputedStyle(inactiveButton).backgroundColor).toBe('rgb(233, 238, 242)');
+    expect(window.getComputedStyle(inactiveButton).borderColor).toBe('rgb(219, 219, 219)');
+    expect(window.getComputedStyle(activeButton).borderColor).toBe('rgb(22, 138, 205)');
   });
 
   it('keeps the UI stripped to mockup-visible elements only', async () => {
@@ -594,10 +629,12 @@ describe('App exchange form', () => {
     const percentButtons = screen.getAllByRole('button', { name: '25%' });
     expect(leftInputs.at(-1)).toHaveProperty('disabled', true);
     expect(percentButtons.at(-1)).toHaveProperty('disabled', true);
+    expect(screen.getByText(/loading the first quote/i)).toBeTruthy();
 
     rejectRequest?.(new Error('API unavailable'));
 
-    expect(await screen.findByText('API unavailable')).toBeTruthy();
+    expect(await screen.findByText(/couldn.?t update the quote/i)).toBeTruthy();
+    expect(screen.queryByText('API unavailable')).toBeNull();
   });
 
   it('renders the exchange form inside the responsive layout shell', async () => {

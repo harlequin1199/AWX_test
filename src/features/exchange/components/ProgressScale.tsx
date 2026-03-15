@@ -64,6 +64,7 @@ export function ProgressScale({
             0,
             Math.min(100, ((exactPercent - segmentStart) / 25) * 100),
           );
+          const isFilled = segmentFill > 0;
           const shouldAnimate = effectiveAnimationToken > 0 && effectiveAnimatedStop === stop;
 
           return (
@@ -91,26 +92,58 @@ export function ProgressScale({
                 lineHeight: exchangeTokens.typography.percent.lineHeight,
                 fontWeight: exchangeTokens.typography.percent.fontWeight,
                 textTransform: 'none',
-                color: exchangeTokens.colors.textMuted,
-                backgroundColor: exchangeTokens.colors.surface,
-                border: `1px solid ${exchangeTokens.colors.border}`,
+                color: exchangeTokens.colors.textSecondary,
+                backgroundColor: disabled
+                  ? exchangeTokens.colors.presetDisabledSurface
+                  : exchangeTokens.colors.presetInactiveSurface,
+                border: `1px solid ${
+                  isFilled
+                    ? exchangeTokens.colors.presetActiveBorder
+                    : disabled
+                      ? exchangeTokens.colors.presetDisabledBorder
+                      : exchangeTokens.colors.presetInactiveBorder
+                }`,
                 overflow: 'hidden',
                 '&:hover': {
-                  backgroundColor: exchangeTokens.colors.surface,
-                  border: `1px solid ${exchangeTokens.colors.border}`,
+                  backgroundColor: disabled
+                    ? exchangeTokens.colors.presetDisabledSurface
+                    : exchangeTokens.colors.presetInactiveSurface,
+                  border: `1px solid ${
+                    isFilled
+                      ? exchangeTokens.colors.presetActiveBorder
+                      : disabled
+                        ? exchangeTokens.colors.presetDisabledBorder
+                        : exchangeTokens.colors.presetInactiveBorder
+                  }`,
                 },
                 '&.Mui-selected': {
-                  color: exchangeTokens.colors.textMuted,
-                  backgroundColor: exchangeTokens.colors.surface,
-                  border: `1px solid ${exchangeTokens.colors.border}`,
+                  color: exchangeTokens.colors.textSecondary,
+                  backgroundColor: disabled
+                    ? exchangeTokens.colors.presetDisabledSurface
+                    : exchangeTokens.colors.presetInactiveSurface,
+                  border: `1px solid ${
+                    isFilled
+                      ? exchangeTokens.colors.presetActiveBorder
+                      : disabled
+                        ? exchangeTokens.colors.presetDisabledBorder
+                        : exchangeTokens.colors.presetInactiveBorder
+                  }`,
                 },
                 '&.Mui-selected:hover': {
-                  backgroundColor: exchangeTokens.colors.surface,
-                  border: `1px solid ${exchangeTokens.colors.border}`,
+                  backgroundColor: disabled
+                    ? exchangeTokens.colors.presetDisabledSurface
+                    : exchangeTokens.colors.presetInactiveSurface,
+                  border: `1px solid ${
+                    isFilled
+                      ? exchangeTokens.colors.presetActiveBorder
+                      : disabled
+                        ? exchangeTokens.colors.presetDisabledBorder
+                        : exchangeTokens.colors.presetInactiveBorder
+                  }`,
                 },
                 '&.Mui-disabled': {
-                  color: exchangeTokens.colors.textMuted,
-                  opacity: 0.72,
+                  color: exchangeTokens.colors.textDisabled,
+                  opacity: 1,
                 },
               }}
             >
@@ -124,7 +157,7 @@ export function ProgressScale({
                 sx={{
                   position: 'absolute',
                   inset: 0,
-                  backgroundColor: exchangeTokens.colors.progressFill,
+                  backgroundColor: exchangeTokens.colors.presetActiveFill,
                 }}
               />
               <Box
@@ -139,7 +172,9 @@ export function ProgressScale({
                   alignItems: 'center',
                   justifyContent: 'center',
                   zIndex: 1,
-                  color: exchangeTokens.colors.textMuted,
+                  color: disabled
+                    ? exchangeTokens.colors.textDisabled
+                    : exchangeTokens.colors.textSecondary,
                   pointerEvents: 'none',
                 }}
               >

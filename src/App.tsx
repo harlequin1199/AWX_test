@@ -58,6 +58,7 @@ const giveLabel = 'RUB';
 const receiveLabel = 'USDT';
 const rowLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.rowMin})`;
 const wideLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.wideMin})`;
+const amountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 function getAnimatedStop(percent: Decimal.Value) {
   const percentValue = new Decimal(percent);
@@ -77,13 +78,18 @@ function getAnimatedStop(percent: Decimal.Value) {
   return 100;
 }
 
+function formatRangeValue(value: string) {
+  return amountFormatter.format(Number(value));
+}
+
 function App() {
   const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
   const [secondaryRange, setSecondaryRange] = useState(fallbackSecondaryRange);
   const [secondaryValue, setSecondaryValue] = useState('');
   const [hasInitialQuote, setHasInitialQuote] = useState(false);
   const [isUpdatingQuote, setIsUpdatingQuote] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<Error | null>(null);
+  const [pendingDirection, setPendingDirection] = useState<CalcDirection | null>(null);
   const [presetAnimationToken, setPresetAnimationToken] = useState(0);
   const [presetAnimatedStop, setPresetAnimatedStop] = useState<number | null>(null);
   const [previewPercent, setPreviewPercent] = useState<string | null>(null);
@@ -132,11 +138,12 @@ function App() {
         return;
       }
 
-      setApiError(error instanceof Error ? error.message : 'Unknown API request error');
+      setApiError(error instanceof Error ? error : new Error('Unknown API request error'));
       setPreviewPercent(null);
     } finally {
       if (requestId === requestIdRef.current) {
         setIsUpdatingQuote(false);
+        setPendingDirection(null);
       }
     }
   };
@@ -154,6 +161,7 @@ function App() {
     requestIdRef.current += 1;
     setApiError(null);
     setIsUpdatingQuote(true);
+    setPendingDirection(direction);
 
     if (cooldownTimeoutRef.current !== null) {
       window.clearTimeout(cooldownTimeoutRef.current);
@@ -220,6 +228,23 @@ function App() {
   });
 
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
+  const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
+  const primaryHelperText = `Enter ${formatRangeValue(primaryRange.min)} to ${formatRangeValue(primaryRange.max)} ${giveLabel} in steps of ${formatRangeValue(primaryRange.step)}. We'll normalize it after blur or Enter.`;
+  const secondaryHelperText = hasInitialQuote
+    ? `Current range ${formatRangeValue(secondaryRange.min)} to ${formatRangeValue(secondaryRange.max)} ${receiveLabel}. Decimals are allowed, and we'll normalize the amount after blur or Enter.`
+    : `Decimals are allowed. We'll normalize the amount after blur or Enter once the quote is ready.`;
+  const primaryStatusText =
+    isUpdatingQuote && hasInitialQuote && pendingDirection === 'forward'
+      ? 'Updating the quote...'
+      : undefined;
+  const secondaryStatusText = isInitialQuotePending
+    ? 'Loading the first quote...'
+    : isUpdatingQuote && hasInitialQuote && pendingDirection === 'reverse'
+      ? 'Updating the quote...'
+      : undefined;
+  const userErrorMessage = apiError
+    ? "We couldn't update the quote right now. Please wait a moment or change the amount and try again."
+    : null;
 
   const handlePrimaryPercent = (percent: number) => {
     const min = new Decimal(primaryRange.min);
@@ -298,6 +323,8 @@ function App() {
               onChange={primaryInput.setDisplayValue}
               onBlur={primaryInput.commitValue}
               disabled={isUpdatingQuote}
+              helperText={primaryHelperText}
+              statusText={primaryStatusText}
               scale={
                 <ProgressScale
                   ariaLabel={`${giveLabel} amount presets`}
@@ -325,6 +352,8 @@ function App() {
               onChange={secondaryInput.setDisplayValue}
               onBlur={secondaryInput.commitValue}
               disabled={isSecondaryDisabled}
+              helperText={secondaryHelperText}
+              statusText={secondaryStatusText}
               scale={
                 <ProgressScale
                   ariaLabel={`${receiveLabel} amount presets`}
@@ -353,7 +382,7 @@ function App() {
                 letterSpacing: '0.01em',
               }}
             >
-              {apiError}
+              {userErrorMessage}
             </Typography>
           </Stack>
         )}
