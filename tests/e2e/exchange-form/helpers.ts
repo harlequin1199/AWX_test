@@ -7,12 +7,23 @@ export type CalcResponse = {
   price: [string, string];
 };
 
-export async function mockCalcSequence(page: Page, responses: CalcResponse[]) {
+export type CalcRequest = {
+  inAmount: number | null;
+  outAmount: number | null;
+};
+
+async function routeCalcSequence(
+  page: Page,
+  responses: CalcResponse[],
+  onRequest?: (request: CalcRequest) => void,
+) {
   let index = 0;
 
   await page.route('**/b2api/change/user/pair/calc', async (route) => {
+    const postData = route.request().postDataJSON() as CalcRequest;
     const response = responses[Math.min(index, responses.length - 1)];
     index += 1;
+    onRequest?.(postData);
 
     await route.fulfill({
       status: 200,
@@ -20,6 +31,18 @@ export async function mockCalcSequence(page: Page, responses: CalcResponse[]) {
       body: JSON.stringify(response),
     });
   });
+}
+
+export async function mockCalcSequence(page: Page, responses: CalcResponse[]) {
+  await routeCalcSequence(page, responses);
+}
+
+export async function trackCalcRequests(page: Page, responses: CalcResponse[]) {
+  const requests: CalcRequest[] = [];
+  await routeCalcSequence(page, responses, (request) => {
+    requests.push(request);
+  });
+  return requests;
 }
 
 export async function mockPendingCalc(page: Page) {
