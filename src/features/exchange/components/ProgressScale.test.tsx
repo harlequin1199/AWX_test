@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -129,5 +129,80 @@ describe('ProgressScale', () => {
       'style.transition',
       'width 160ms ease',
     );
+  });
+
+  it('commits a non-preset percent when dragging across the scale', () => {
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onSelectPercent={onSelectPercent}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    Object.defineProperty(scale, 'getBoundingClientRect', {
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 400,
+        height: 28,
+        right: 400,
+        bottom: 28,
+        toJSON: () => ({}),
+      }),
+    });
+
+    fireEvent.pointerDown(scale, { clientX: 20, pointerId: 1 });
+    fireEvent.pointerMove(scale, { clientX: 252, pointerId: 1 });
+    fireEvent.pointerUp(scale, { clientX: 252, pointerId: 1 });
+
+    expect(onSelectPercent).toHaveBeenCalledWith(63);
+  });
+
+  it('ignores drag interaction when the scale is disabled', () => {
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="USDT amount presets"
+        percent="40.00"
+        onSelectPercent={onSelectPercent}
+        disabled
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'USDT amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    Object.defineProperty(scale, 'getBoundingClientRect', {
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 400,
+        height: 28,
+        right: 400,
+        bottom: 28,
+        toJSON: () => ({}),
+      }),
+    });
+
+    fireEvent.pointerDown(scale, { clientX: 40, pointerId: 2 });
+    fireEvent.pointerMove(scale, { clientX: 320, pointerId: 2 });
+    fireEvent.pointerUp(scale, { clientX: 320, pointerId: 2 });
+
+    expect(onSelectPercent).not.toHaveBeenCalled();
   });
 });
