@@ -159,7 +159,7 @@ describe('App exchange form', () => {
     expect(screen.queryByText(/couldn.?t update the quote/i)).toBeNull();
   });
 
-  it('shows a clear waiting state while the initial quote is loading', async () => {
+  it('keeps the UI text-free while the initial quote is loading', async () => {
     calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
 
     render(<App />);
@@ -171,8 +171,7 @@ describe('App exchange form', () => {
     const rightGroup = screen.getByRole('group', { name: 'USDT exchange amount' });
     const rightAmount = within(rightGroup).getByRole('textbox', { name: 'USDT amount' });
 
-    expect(screen.getByText(/loading.*quote|quote.*loading|waiting.*quote/i)).toBeTruthy();
-    expect(within(rightGroup).getByText(/loading|waiting/i)).toBeTruthy();
+    expect(screen.queryByText(/loading.*quote|quote.*loading|waiting.*quote/i)).toBeNull();
     expect(rightAmount).toHaveProperty('disabled', true);
   });
 
@@ -943,7 +942,7 @@ describe('App exchange form', () => {
     expect(calculatePairAmount).toHaveBeenCalledTimes(2);
   });
 
-  it('shows loading and error states in a minimal form UI', async () => {
+  it('shows error state without loading copy in the minimal form UI', async () => {
     let rejectRequest: ((reason?: unknown) => void) | undefined;
     calculatePairAmount.mockImplementationOnce(
       () =>
@@ -964,7 +963,7 @@ describe('App exchange form', () => {
     const percentButtons = screen.getAllByRole('button', { name: '25%' });
     expect(leftInputs.at(-1)).toHaveProperty('disabled', true);
     expect(percentButtons.at(-1)).toHaveProperty('disabled', true);
-    expect(screen.getByText(/loading the first quote/i)).toBeTruthy();
+    expect(screen.queryByText(/loading the first quote/i)).toBeNull();
 
     rejectRequest?.(new Error('API unavailable'));
 

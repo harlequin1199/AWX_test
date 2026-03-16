@@ -167,15 +167,6 @@ function App() {
 
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
   const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
-  const primaryStatusText =
-    isUpdatingQuote && hasInitialQuote && pendingDirection === 'forward'
-      ? 'Updating the quote...'
-      : undefined;
-  const secondaryStatusText = isInitialQuotePending
-    ? 'Loading the first quote...'
-    : isUpdatingQuote && hasInitialQuote && pendingDirection === 'reverse'
-      ? 'Updating the quote...'
-      : undefined;
   const userErrorMessage = apiError
     ? "We couldn't update the quote right now. Please wait a moment or change the amount and try again."
     : null;
@@ -256,7 +247,6 @@ function App() {
               onChange={primaryInput.setDisplayValue}
               onBlur={primaryInput.commitValue}
               disabled={isUpdatingQuote}
-              statusText={primaryStatusText}
               displayPrefix={primaryDisplayPrefix}
               isApproximate={primaryIsApproximate}
               scale={
@@ -288,7 +278,6 @@ function App() {
               onChange={secondaryInput.setDisplayValue}
               onBlur={secondaryInput.commitValue}
               disabled={isSecondaryDisabled}
-              statusText={secondaryStatusText}
               displayPrefix={secondaryDisplayPrefix}
               isApproximate={secondaryIsApproximate}
               scale={

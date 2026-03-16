@@ -19,7 +19,7 @@ test('keeps the receive side disabled while the first quote is loading', async (
 
   await page.goto('/');
 
-  await expect(page.getByText(/loading the first quote/i)).toBeVisible();
+  await expect(page.getByText(/loading the first quote/i)).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'USDT amount' })).toBeDisabled();
 });
 
