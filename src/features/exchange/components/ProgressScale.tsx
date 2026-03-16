@@ -196,7 +196,8 @@ export function ProgressScale({
           );
           const isFilled = segmentFill > 0;
           const isFullyFilled = segmentFill === 100;
-          const shouldAnimate = effectiveAnimationToken > 0 && effectiveAnimatedStop === stop;
+          const shouldAnimate =
+            dragPercent === null && effectiveAnimationToken > 0 && effectiveAnimatedStop === stop;
           const segmentBackgroundColor = disabled
             ? exchangeTokens.colors.presetDisabledSurface
             : isFullyFilled

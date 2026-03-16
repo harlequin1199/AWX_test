@@ -403,6 +403,53 @@ describe('ProgressScale', () => {
     expect(onSelectPercent).toHaveBeenCalledWith(63);
   });
 
+  it('disables the last preset transition as soon as dragging begins after a preset selection', () => {
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="50.00"
+        onSelectPercent={vi.fn()}
+        animatedStop={50}
+        animationToken={1}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    expect(within(scale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.transition',
+      'width 160ms ease',
+    );
+
+    dispatchPointerEvent(scale, 'pointerDown', 150, 6);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 6);
+
+    expect(within(scale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+    expect(within(scale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.transition',
+      'none',
+    );
+  });
+
   it('ignores drag interaction when the scale is disabled', () => {
     const onSelectPercent = vi.fn();
 
