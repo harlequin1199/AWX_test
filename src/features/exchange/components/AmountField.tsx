@@ -11,6 +11,7 @@ type AmountFieldProps = {
   helperText?: React.ReactNode;
   statusText?: React.ReactNode;
   displayPrefix?: string;
+  isApproximate?: boolean;
 };
 
 export function AmountField({
@@ -23,6 +24,7 @@ export function AmountField({
   helperText,
   statusText,
   displayPrefix,
+  isApproximate = false,
 }: AmountFieldProps) {
   const hasMetaText = Boolean(statusText || helperText);
   const inputValue = displayPrefix ? `${displayPrefix}${value}` : value;
@@ -80,6 +82,8 @@ export function AmountField({
               p: 0,
               width: '100%',
               minWidth: 0,
+              opacity: isApproximate ? exchangeTokens.states.approximatePreviewOpacity : 1,
+              transition: 'opacity 160ms ease',
               color: disabled
                 ? exchangeTokens.colors.textDisabled
                 : exchangeTokens.colors.textPrimary,

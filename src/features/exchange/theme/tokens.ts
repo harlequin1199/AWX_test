@@ -80,5 +80,6 @@ export const exchangeTokens = {
   },
   states: {
     disabledOpacity: 0.84,
+    approximatePreviewOpacity: 0.68,
   },
 } as const;

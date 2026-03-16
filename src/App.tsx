@@ -257,6 +257,8 @@ function App() {
     : secondaryInput.displayValue;
   const primaryDisplayPrefix = dragPreview?.source === 'secondary' ? '≈' : undefined;
   const secondaryDisplayPrefix = dragPreview?.source === 'primary' ? '≈' : undefined;
+  const primaryIsApproximate = dragPreview?.source === 'secondary';
+  const secondaryIsApproximate = dragPreview?.source === 'primary';
 
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
   const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
@@ -278,7 +280,6 @@ function App() {
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
-    setDragPreview(null);
     const normalizedPrimary = formatPrimaryValue(nextValue);
     setPrimaryValue(normalizedPrimary);
     scheduleRecalculation('forward', normalizedPrimary);
@@ -289,7 +290,6 @@ function App() {
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
-    setDragPreview(null);
     const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
     setSecondaryValue(normalizedSecondary);
     scheduleRecalculation('reverse', normalizedSecondary);
@@ -310,6 +310,10 @@ function App() {
   };
 
   const clearDragPreview = () => {
+    if (dragPreview !== null) {
+      return;
+    }
+
     setDragPreview(null);
   };
 
@@ -368,6 +372,7 @@ function App() {
               disabled={isUpdatingQuote}
               statusText={primaryStatusText}
               displayPrefix={primaryDisplayPrefix}
+              isApproximate={primaryIsApproximate}
               scale={
                 <ProgressScale
                   ariaLabel={`${giveLabel} amount presets`}
@@ -399,6 +404,7 @@ function App() {
               disabled={isSecondaryDisabled}
               statusText={secondaryStatusText}
               displayPrefix={secondaryDisplayPrefix}
+              isApproximate={secondaryIsApproximate}
               scale={
                 <ProgressScale
                   ariaLabel={`${receiveLabel} amount presets`}

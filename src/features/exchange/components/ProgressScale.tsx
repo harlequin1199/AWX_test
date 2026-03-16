@@ -135,7 +135,7 @@ export function ProgressScale({
           setDragPointerId(event.pointerId);
         }}
         onPointerMove={(event) => {
-          if (disabled || dragPointerId !== event.pointerId) {
+          if (dragPointerId !== event.pointerId) {
             return;
           }
 
@@ -147,7 +147,7 @@ export function ProgressScale({
           updateDragPercent(getPointerClientX(event), rect);
         }}
         onPointerUp={(event) => {
-          if (disabled || dragPointerId !== event.pointerId) {
+          if (dragPointerId !== event.pointerId) {
             return;
           }
 

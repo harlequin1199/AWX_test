@@ -593,6 +593,171 @@ describe('App exchange form', () => {
     });
   });
 
+  it('dims the secondary amount while it is showing a drag preview', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 44103700,
+      outAmount: 661555500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+    const secondaryInput = screen.getByRole('textbox', { name: 'USDT amount' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    expect(window.getComputedStyle(secondaryInput).opacity).not.toBe('0.68');
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 7);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 7);
+
+    expect(window.getComputedStyle(secondaryInput).opacity).toBe('0.68');
+
+    dispatchPointerEvent(scale, 'pointerUp', 252, 7);
+
+    await waitFor(() => {
+      expect(window.getComputedStyle(secondaryInput).opacity).not.toBe('0.68');
+    });
+  });
+
+  it('keeps the secondary approximate drag value visible while the primary commit request is pending', async () => {
+    let resolveRecalculation: ((value: typeof startupResponse) => void) | undefined;
+
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRecalculation = resolve;
+        }),
+    );
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+    const secondaryInput = screen.getByRole('textbox', { name: 'USDT amount' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 8);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 8);
+
+    const approximateValue = secondaryInput.getAttribute('value');
+
+    expect(approximateValue).toMatch(/≈/);
+    expect(window.getComputedStyle(secondaryInput).opacity).toBe('0.68');
+
+    dispatchPointerEvent(scale, 'pointerUp', 252, 8);
+
+    expect(secondaryInput.getAttribute('value')).toBe(approximateValue);
+    expect(window.getComputedStyle(secondaryInput).opacity).toBe('0.68');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(2);
+    });
+
+    resolveRecalculation?.({
+      inAmount: 44103700,
+      outAmount: 661555500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    await waitFor(() => {
+      expect(secondaryInput.getAttribute('value')).toBe('661555500.00');
+    });
+
+    expect(window.getComputedStyle(secondaryInput).opacity).not.toBe('0.68');
+  });
+
+  it('keeps the primary approximate drag value visible while the secondary commit request is pending', async () => {
+    let resolveRecalculation:
+      | ((value: {
+          inAmount: number;
+          outAmount: number;
+          isStraight: boolean;
+          price: [string, string];
+        }) => void)
+      | undefined;
+
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRecalculation = resolve;
+        }),
+    );
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'USDT amount presets' });
+    const primaryInput = screen.getByRole('textbox', { name: 'RUB amount' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 9);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 9);
+
+    const approximateValue = primaryInput.getAttribute('value');
+
+    expect(approximateValue).toMatch(/≈/);
+    expect(window.getComputedStyle(primaryInput).opacity).toBe('0.68');
+
+    dispatchPointerEvent(scale, 'pointerUp', 252, 9);
+
+    expect(primaryInput.getAttribute('value')).toBe(approximateValue);
+    expect(window.getComputedStyle(primaryInput).opacity).toBe('0.68');
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(2);
+    });
+
+    resolveRecalculation?.({
+      inAmount: 46666666.67,
+      outAmount: 661555500,
+      isStraight: false,
+      price: ['15', '0.06666667'],
+    });
+
+    await waitFor(() => {
+      expect(primaryInput.getAttribute('value')).toBe('46666700');
+    });
+
+    expect(window.getComputedStyle(primaryInput).opacity).not.toBe('0.68');
+  });
+
   it('starts the same preset fill animation on both scales immediately after a preset click', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
     calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));

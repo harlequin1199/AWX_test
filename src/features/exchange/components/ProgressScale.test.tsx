@@ -485,4 +485,47 @@ describe('ProgressScale', () => {
 
     expect(onSelectPercent).not.toHaveBeenCalled();
   });
+
+  it('commits an in-flight drag even if the scale becomes disabled before pointer up', () => {
+    const onSelectPercent = vi.fn();
+
+    function StatefulProgressScale() {
+      const [isDisabled, setIsDisabled] = useState(false);
+
+      return (
+        <ProgressScale
+          ariaLabel="USDT amount presets"
+          percent="40.00"
+          disabled={isDisabled}
+          onPreviewPercent={() => setIsDisabled(true)}
+          onSelectPercent={onSelectPercent}
+        />
+      );
+    }
+
+    render(<StatefulProgressScale />);
+
+    const scale = screen.getAllByRole('group', { name: 'USDT amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 40, 3);
+    dispatchPointerEvent(scale, 'pointerMove', 320, 3);
+    dispatchPointerEvent(scale, 'pointerUp', 320, 3);
+
+    expect(onSelectPercent).toHaveBeenCalledWith(80);
+  });
 });
