@@ -253,12 +253,14 @@ describe('ProgressScale', () => {
   it('commits only on release after live preview updates', () => {
     const onPreviewPercent = vi.fn();
     const onSelectPercent = vi.fn();
+    const onDragRelease = vi.fn();
 
     render(
       <ProgressScale
         ariaLabel="USDT amount presets"
         percent="40.00"
         onPreviewPercent={onPreviewPercent}
+        onDragRelease={onDragRelease}
         onSelectPercent={onSelectPercent}
       />,
     );
@@ -288,6 +290,7 @@ describe('ProgressScale', () => {
 
     dispatchPointerEvent(scale, 'pointerUp', 320, 2);
 
+    expect(onDragRelease).toHaveBeenCalledTimes(1);
     expect(onSelectPercent).toHaveBeenCalledTimes(1);
     expect(onSelectPercent).toHaveBeenCalledWith(80);
   });

@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Decimal from 'decimal.js';
 import { Box, Stack, Typography } from '@mui/material';
-import {
-  calculatePairAmount,
-  type CalcDirection,
-  type CalcResponse,
-} from './api/client';
 import { AmountField } from './features/exchange/components/AmountField';
 import { ProgressScale } from './features/exchange/components/ProgressScale';
+import {
+  useExchangeQuote,
+  type ExchangeRange,
+} from './features/exchange/hooks/useExchangeQuote';
 import { useEditableAmount } from './features/exchange/hooks/useEditableAmount';
 import {
   normalizeAmount,
@@ -16,48 +15,22 @@ import {
 } from './features/exchange/lib/normalizeAmount';
 import { exchangeTokens } from './features/exchange/theme/tokens';
 
-const primaryRange = {
+const primaryRange: ExchangeRange = {
   min: '10000',
   max: '70000000',
   step: '100',
 };
 
-const fallbackSecondaryRange = {
+const fallbackSecondaryRange: ExchangeRange = {
   min: new Decimal(primaryRange.min).toFixed(2),
   max: new Decimal(primaryRange.max).toFixed(2),
   step: '0.01',
 };
 
-type SecondaryRange = typeof fallbackSecondaryRange;
-
-type RecalculationJob = {
-  direction: CalcDirection;
-  nextValue: string;
-  rangeOverride: SecondaryRange;
-};
-
-type DragPreviewState = {
+type PreviewState = {
   percent: number;
   source: 'primary' | 'secondary';
 } | null;
-
-function formatPrimaryValue(nextValue: Decimal.Value) {
-  return normalizeAmount(nextValue, primaryRange).toString();
-}
-
-function formatSecondaryValue(nextValue: Decimal.Value, secondaryRange: SecondaryRange) {
-  return normalizeAmount(nextValue, secondaryRange).toFixed(2);
-}
-
-function deriveSecondaryRange(price: CalcResponse['price']): SecondaryRange {
-  const rate = new Decimal(price[0]);
-
-  return {
-    min: rate.mul(primaryRange.min).toFixed(2),
-    max: rate.mul(primaryRange.max).toFixed(2),
-    step: '0.01',
-  };
-}
 
 const giveLabel = 'RUB';
 const receiveLabel = 'USDT';
@@ -84,7 +57,7 @@ function getAnimatedStop(percent: Decimal.Value) {
 
 function valueFromPercent(
   percent: number,
-  range: Pick<SecondaryRange, 'min' | 'max'>,
+  range: Pick<ExchangeRange, 'min' | 'max'>,
 ) {
   const min = new Decimal(range.min);
   const max = new Decimal(range.max);
@@ -93,172 +66,104 @@ function valueFromPercent(
   return min.plus(max.minus(min).mul(normalizedPercent).div(100));
 }
 
+function formatPrimaryPreview(percent: number) {
+  return normalizeAmount(valueFromPercent(percent, primaryRange), primaryRange).toString();
+}
+
+function formatSecondaryPreview(percent: number, secondaryRange: ExchangeRange) {
+  return normalizeAmount(valueFromPercent(percent, secondaryRange), secondaryRange).toFixed(2);
+}
+
 function App() {
-  const [primaryValue, setPrimaryValue] = useState(primaryRange.min);
-  const [secondaryRange, setSecondaryRange] = useState(fallbackSecondaryRange);
-  const [secondaryValue, setSecondaryValue] = useState('');
-  const [hasInitialQuote, setHasInitialQuote] = useState(false);
-  const [isUpdatingQuote, setIsUpdatingQuote] = useState(false);
-  const [apiError, setApiError] = useState<Error | null>(null);
-  const [pendingDirection, setPendingDirection] = useState<CalcDirection | null>(null);
+  const {
+    apiError,
+    commitPrimaryPercent,
+    commitPrimaryValue,
+    commitSecondaryPercent,
+    commitSecondaryValue,
+    hasInitialQuote,
+    isUpdatingQuote,
+    pendingDirection,
+    primaryPercent,
+    primaryValue,
+    secondaryPercent,
+    secondaryRange,
+    secondaryValue,
+  } = useExchangeQuote({
+    primaryRange,
+    fallbackSecondaryRange,
+  });
   const [presetAnimationToken, setPresetAnimationToken] = useState(0);
   const [presetAnimatedStop, setPresetAnimatedStop] = useState<number | null>(null);
   const [previewPercent, setPreviewPercent] = useState<string | null>(null);
-  const [dragPreview, setDragPreview] = useState<DragPreviewState>(null);
+  const [activeDragPreview, setActiveDragPreview] = useState<PreviewState>(null);
+  const [settlingPreview, setSettlingPreview] = useState<PreviewState>(null);
 
-  const cooldownTimeoutRef = useRef<number | null>(null);
-  const lastRequestAtRef = useRef<number>(0);
-  const latestJobRef = useRef<RecalculationJob | null>(null);
-  const requestIdRef = useRef(0);
-
-  const primaryPercent = toPercentInRange(primaryValue, primaryRange).toFixed(2);
-  const secondaryPercent = hasInitialQuote
-    ? toPercentInRange(secondaryValue, secondaryRange).toFixed(2)
-    : '0.00';
-
-  const applyCalcResponse = (response: CalcResponse) => {
-    const nextSecondaryRange = deriveSecondaryRange(response.price);
-
-    setPrimaryValue(formatPrimaryValue(response.inAmount));
-    setSecondaryRange(nextSecondaryRange);
-    setSecondaryValue(formatSecondaryValue(response.outAmount, nextSecondaryRange));
-    setHasInitialQuote(true);
-    setPreviewPercent(null);
-    setDragPreview(null);
-  };
-
-  const startRequest = async (job: RecalculationJob, requestId: number) => {
-    try {
-      const response =
-        job.direction === 'forward'
-          ? await calculatePairAmount({
-              inAmount: Number(formatPrimaryValue(job.nextValue)),
-              outAmount: null,
-            })
-          : await calculatePairAmount({
-              inAmount: null,
-              outAmount: Number(formatSecondaryValue(job.nextValue, job.rangeOverride)),
-            });
-
-      if (requestId !== requestIdRef.current) {
-        return;
-      }
-
-      applyCalcResponse(response);
-      setApiError(null);
-    } catch (error) {
-      if (requestId !== requestIdRef.current) {
-        return;
-      }
-
-      setApiError(error instanceof Error ? error : new Error('Unknown API request error'));
+  useEffect(() => {
+    if (!isUpdatingQuote) {
       setPreviewPercent(null);
-      setDragPreview(null);
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setIsUpdatingQuote(false);
-        setPendingDirection(null);
-      }
+      setSettlingPreview(null);
     }
-  };
+  }, [isUpdatingQuote]);
 
-  const scheduleRecalculation = (
-    direction: CalcDirection,
-    nextValue: string,
-    rangeOverride = secondaryRange,
-  ) => {
-    latestJobRef.current = {
-      direction,
-      nextValue,
-      rangeOverride,
-    };
-    requestIdRef.current += 1;
-    setApiError(null);
-    setIsUpdatingQuote(true);
-    setPendingDirection(direction);
-
-    if (cooldownTimeoutRef.current !== null) {
-      window.clearTimeout(cooldownTimeoutRef.current);
-      cooldownTimeoutRef.current = null;
+  useEffect(() => {
+    if (apiError) {
+      setPreviewPercent(null);
+      setSettlingPreview(null);
     }
+  }, [apiError]);
 
-    const requestId = requestIdRef.current;
-    const waitMs = Math.max(0, lastRequestAtRef.current + 1000 - Date.now());
-
-    const runJob = () => {
-      const currentJob = latestJobRef.current;
-
-      if (!currentJob || requestId !== requestIdRef.current) {
-        return;
-      }
-
-      lastRequestAtRef.current = Date.now();
-      void startRequest(currentJob, requestId);
-    };
-
-    if (waitMs === 0) {
-      runJob();
-      return;
-    }
-
-    cooldownTimeoutRef.current = window.setTimeout(() => {
-      cooldownTimeoutRef.current = null;
-      runJob();
-    }, waitMs);
-  };
-
-  const commitPrimaryValue = (nextValue: string) => {
-    const normalizedPrimary = formatPrimaryValue(nextValue);
-    const nextPercent = toPercentInRange(normalizedPrimary, primaryRange).toFixed(2);
+  const commitPrimaryInput = (nextValue: string) => {
+    const nextPercent = toPercentInRange(nextValue, primaryRange).toFixed(2);
     setPresetAnimatedStop(getAnimatedStop(nextPercent));
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(nextPercent);
-    setDragPreview(null);
-    setPrimaryValue(normalizedPrimary);
-    scheduleRecalculation('forward', normalizedPrimary);
+    setActiveDragPreview(null);
+    setSettlingPreview(null);
+    commitPrimaryValue(nextValue);
   };
 
-  const commitSecondaryValue = (nextValue: string) => {
-    const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
-    const nextPercent = toPercentInRange(normalizedSecondary, secondaryRange).toFixed(2);
+  const commitSecondaryInput = (nextValue: string) => {
+    const nextPercent = toPercentInRange(nextValue, secondaryRange).toFixed(2);
     setPresetAnimatedStop(getAnimatedStop(nextPercent));
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(nextPercent);
-    setDragPreview(null);
-    setSecondaryValue(normalizedSecondary);
-    scheduleRecalculation('reverse', normalizedSecondary);
+    setActiveDragPreview(null);
+    setSettlingPreview(null);
+    commitSecondaryValue(nextValue);
   };
 
   const primaryInput = useEditableAmount({
     committedValue: primaryValue,
     parse: parseLooseDecimal,
-    normalize: formatPrimaryValue,
-    onCommit: commitPrimaryValue,
+    normalize: (nextValue) => new Decimal(nextValue).toString(),
+    onCommit: commitPrimaryInput,
   });
 
   const secondaryInput = useEditableAmount({
     committedValue: secondaryValue,
     parse: parseLooseDecimal,
-    normalize: (nextValue) => formatSecondaryValue(nextValue, secondaryRange),
-    onCommit: commitSecondaryValue,
+    normalize: (nextValue) => new Decimal(nextValue).toFixed(2),
+    onCommit: commitSecondaryInput,
   });
 
-  const previewPrimaryValue = dragPreview
-    ? formatPrimaryValue(valueFromPercent(dragPreview.percent, primaryRange))
+  const approximatePreview = activeDragPreview ?? settlingPreview;
+  const previewPrimaryValue = approximatePreview
+    ? formatPrimaryPreview(approximatePreview.percent)
     : null;
-  const previewSecondaryValue = dragPreview
-    ? formatSecondaryValue(valueFromPercent(dragPreview.percent, secondaryRange), secondaryRange)
+  const previewSecondaryValue = approximatePreview
+    ? formatSecondaryPreview(approximatePreview.percent, secondaryRange)
     : null;
-  const primaryDisplayValue = dragPreview
+  const primaryDisplayValue = approximatePreview
     ? previewPrimaryValue ?? primaryInput.displayValue
     : primaryInput.displayValue;
-  const secondaryDisplayValue = dragPreview
+  const secondaryDisplayValue = approximatePreview
     ? previewSecondaryValue ?? secondaryInput.displayValue
     : secondaryInput.displayValue;
-  const primaryDisplayPrefix = dragPreview?.source === 'secondary' ? '≈' : undefined;
-  const secondaryDisplayPrefix = dragPreview?.source === 'primary' ? '≈' : undefined;
-  const primaryIsApproximate = dragPreview?.source === 'secondary';
-  const secondaryIsApproximate = dragPreview?.source === 'primary';
+  const primaryDisplayPrefix = approximatePreview?.source === 'secondary' ? '≈' : undefined;
+  const secondaryDisplayPrefix = approximatePreview?.source === 'primary' ? '≈' : undefined;
+  const primaryIsApproximate = approximatePreview?.source === 'secondary';
+  const secondaryIsApproximate = approximatePreview?.source === 'primary';
 
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
   const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
@@ -276,58 +181,39 @@ function App() {
     : null;
 
   const handlePrimaryPercent = (percent: number) => {
-    const nextValue = valueFromPercent(percent, primaryRange);
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
-    const normalizedPrimary = formatPrimaryValue(nextValue);
-    setPrimaryValue(normalizedPrimary);
-    scheduleRecalculation('forward', normalizedPrimary);
+    commitPrimaryPercent(percent);
   };
 
   const handleSecondaryPercent = (percent: number) => {
-    const nextValue = valueFromPercent(percent, secondaryRange);
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
-    const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
-    setSecondaryValue(normalizedSecondary);
-    scheduleRecalculation('reverse', normalizedSecondary);
+    commitSecondaryPercent(percent);
   };
 
   const handlePrimaryPreviewPercent = (percent: number) => {
-    setDragPreview({
+    setActiveDragPreview({
       percent,
       source: 'primary',
     });
   };
 
   const handleSecondaryPreviewPercent = (percent: number) => {
-    setDragPreview({
+    setActiveDragPreview({
       percent,
       source: 'secondary',
     });
   };
 
-  const clearDragPreview = () => {
-    if (dragPreview !== null) {
-      return;
+  const handleDragRelease = () => {
+    if (activeDragPreview) {
+      setSettlingPreview(activeDragPreview);
+      setActiveDragPreview(null);
     }
-
-    setDragPreview(null);
   };
-
-  useEffect(() => {
-    scheduleRecalculation('forward', primaryRange.min, fallbackSecondaryRange);
-
-    return () => {
-      if (cooldownTimeoutRef.current !== null) {
-        window.clearTimeout(cooldownTimeoutRef.current);
-      }
-    };
-    // Run once on first render to initialize the API-backed quote.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <main className="app-shell">
@@ -379,11 +265,11 @@ function App() {
                   percent={primaryPercent}
                   onSelectPercent={handlePrimaryPercent}
                   onPreviewPercent={handlePrimaryPreviewPercent}
-                  onPreviewEnd={clearDragPreview}
+                  onDragRelease={handleDragRelease}
                   disabled={isUpdatingQuote}
                   animatedStop={presetAnimatedStop}
                   animationToken={presetAnimationToken}
-                  previewPercent={dragPreview ? dragPreview.percent.toFixed(2) : previewPercent}
+                  previewPercent={activeDragPreview ? activeDragPreview.percent.toFixed(2) : previewPercent}
                 />
               }
             />
@@ -411,11 +297,11 @@ function App() {
                   percent={secondaryPercent}
                   onSelectPercent={handleSecondaryPercent}
                   onPreviewPercent={handleSecondaryPreviewPercent}
-                  onPreviewEnd={clearDragPreview}
+                  onDragRelease={handleDragRelease}
                   disabled={isSecondaryDisabled}
                   animatedStop={presetAnimatedStop}
                   animationToken={presetAnimationToken}
-                  previewPercent={dragPreview ? dragPreview.percent.toFixed(2) : previewPercent}
+                  previewPercent={activeDragPreview ? activeDragPreview.percent.toFixed(2) : previewPercent}
                 />
               }
             />

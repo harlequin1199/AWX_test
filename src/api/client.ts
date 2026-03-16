@@ -32,7 +32,7 @@ export function buildCalcRequest(payload: CalcPayload): CalcRequest {
 }
 
 export async function calculatePairAmount(payload: CalcPayload): Promise<CalcResponse> {
-  const response = await fetch(`${API_BASE}/change/user/pair/calc`, {
+  const response = await fetch(`${apiConfig.baseUrl}/change/user/pair/calc`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

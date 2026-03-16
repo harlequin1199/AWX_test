@@ -3,4 +3,6 @@ dist/
 *.log
 *.tsbuildinfo
 .worktrees/
-.worktrees/
+.playwright-cli/
+test-results/
+docs/plans/

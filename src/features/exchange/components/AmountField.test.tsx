@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AmountField } from './AmountField';
 import { exchangeTokens } from '../theme/tokens';
 
 const giveLabel = 'RUB';
+
+afterEach(() => {
+  cleanup();
+});
 
 describe('AmountField', () => {
   it('commits the current value when the user presses Enter', async () => {
@@ -47,6 +51,20 @@ describe('AmountField', () => {
     await user.click(input!);
 
     expect(input).toHaveProperty('value', '12 345,67');
+  });
+
+  it('associates the visible label with the textbox', () => {
+    render(
+      <AmountField
+        label={giveLabel}
+        value="10000"
+        onChange={() => {}}
+        onBlur={() => {}}
+        scale={null}
+      />,
+    );
+
+    expect(screen.getByLabelText(/^RUB$/)).toBeTruthy();
   });
 
   it('renders the refreshed amount field structure with label, input, and divider roles intact', () => {

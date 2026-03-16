@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Divider, InputBase, Stack, Typography } from '@mui/material';
 import { exchangeTokens } from '../theme/tokens';
 
@@ -26,6 +27,7 @@ export function AmountField({
   displayPrefix,
   isApproximate = false,
 }: AmountFieldProps) {
+  const inputId = useId();
   const hasMetaText = Boolean(statusText || helperText);
   const inputValue = displayPrefix ? `${displayPrefix}${value}` : value;
 
@@ -45,6 +47,7 @@ export function AmountField({
         >
         <Typography
           component="label"
+          htmlFor={inputId}
           sx={{
             flexShrink: 0,
             color: disabled ? exchangeTokens.colors.textDisabled : exchangeTokens.colors.accent,
@@ -60,6 +63,7 @@ export function AmountField({
         </Typography>
 
         <InputBase
+          id={inputId}
           value={inputValue}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}

@@ -9,7 +9,7 @@ type ProgressScaleProps = {
   percent: string;
   onSelectPercent: (percent: number) => void;
   onPreviewPercent?: (percent: number) => void;
-  onPreviewEnd?: () => void;
+  onDragRelease?: () => void;
   disabled?: boolean;
   animatedStop?: number | null;
   animationToken?: number;
@@ -66,16 +66,12 @@ function getScaleRectFromEventTarget(target: EventTarget | null) {
   return scale?.getBoundingClientRect() ?? null;
 }
 
-function isPresetButtonTarget(target: EventTarget | null) {
-  return target instanceof Element && target.closest('button') !== null;
-}
-
 export function ProgressScale({
   ariaLabel,
   percent,
   onSelectPercent,
   onPreviewPercent,
-  onPreviewEnd,
+  onDragRelease,
   disabled = false,
   animatedStop,
   animationToken,
@@ -105,14 +101,11 @@ export function ProgressScale({
     return nextPercent;
   };
 
-  const resetDragState = (shouldNotifyPreviewEnd = false) => {
+  const resetDragState = () => {
     dragPercentRef.current = null;
     dragMovedRef.current = false;
     setDragPercent(null);
     setDragPointerId(null);
-    if (shouldNotifyPreviewEnd) {
-      onPreviewEnd?.();
-    }
   };
 
   return (
@@ -153,13 +146,14 @@ export function ProgressScale({
 
           const shouldCommit = dragMovedRef.current && dragPercentRef.current !== null;
           const nextPercent = dragPercentRef.current;
-          resetDragState(true);
+          resetDragState();
 
           if ('releasePointerCapture' in event.currentTarget) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
 
           if (shouldCommit && nextPercent !== null) {
+            onDragRelease?.();
             onSelectPercent(Math.round(nextPercent));
           }
         }}
@@ -168,7 +162,7 @@ export function ProgressScale({
             return;
           }
 
-          resetDragState(true);
+          resetDragState();
           if ('releasePointerCapture' in event.currentTarget) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
