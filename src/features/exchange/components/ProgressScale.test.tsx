@@ -1,8 +1,23 @@
-import { render, screen, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProgressScale } from './ProgressScale';
+
+function dispatchPointerEvent(
+  element: Element,
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+  clientX: number,
+  pointerId: number,
+) {
+  const event = createEvent[type](element, { pointerId });
+  Object.defineProperties(event, {
+    clientX: { value: clientX },
+    pageX: { value: clientX },
+    x: { value: clientX },
+  });
+  fireEvent(element, event);
+}
 
 describe('ProgressScale', () => {
   it('fills only the individual buttons while keeping preset buttons clickable', async () => {
@@ -129,5 +144,298 @@ describe('ProgressScale', () => {
       'style.transition',
       'width 160ms ease',
     );
+  });
+
+  it('snaps exactly to the clicked preset stop', async () => {
+    const user = userEvent.setup();
+
+    function StatefulProgressScale() {
+      const [percent, setPercent] = useState('25.00');
+
+      return (
+        <ProgressScale
+          ariaLabel="RUB amount presets"
+          percent={percent}
+          onSelectPercent={(nextPercent) => setPercent(nextPercent.toFixed(2))}
+        />
+      );
+    }
+
+    render(<StatefulProgressScale />);
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    await user.click(within(scale).getByRole('button', { name: '50%' }));
+
+    expect(within(scale).getByTestId('progress-scale-fill-25')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-50')).toHaveProperty('style.width', '100%');
+    expect(within(scale).getByTestId('progress-scale-fill-75')).toHaveProperty('style.width', '0%');
+    expect(within(scale).getByTestId('progress-scale-fill-100')).toHaveProperty('style.width', '0%');
+  });
+
+  it('commits a non-preset percent when dragging across the scale', () => {
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onSelectPercent={onSelectPercent}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 400,
+        height: 28,
+        right: 400,
+        bottom: 28,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 20, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+    dispatchPointerEvent(scale, 'pointerUp', 252, 1);
+
+    expect(onSelectPercent).toHaveBeenCalledWith(63);
+  });
+
+  it('emits live preview percentages while dragging', () => {
+    const onPreviewPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onPreviewPercent={onPreviewPercent}
+        onSelectPercent={vi.fn()}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 40, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 100, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+
+    expect(onPreviewPercent).toHaveBeenNthCalledWith(1, 25);
+    expect(onPreviewPercent).toHaveBeenNthCalledWith(2, 63);
+  });
+
+  it('commits only on release after live preview updates', () => {
+    const onPreviewPercent = vi.fn();
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="USDT amount presets"
+        percent="40.00"
+        onPreviewPercent={onPreviewPercent}
+        onSelectPercent={onSelectPercent}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'USDT amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 40, 2);
+    dispatchPointerEvent(scale, 'pointerMove', 320, 2);
+
+    expect(onSelectPercent).not.toHaveBeenCalled();
+
+    dispatchPointerEvent(scale, 'pointerUp', 320, 2);
+
+    expect(onSelectPercent).toHaveBeenCalledTimes(1);
+    expect(onSelectPercent).toHaveBeenCalledWith(80);
+  });
+
+  it('does not start drag preview when clicking a preset button', () => {
+    const onPreviewPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onPreviewPercent={onPreviewPercent}
+        onSelectPercent={vi.fn()}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    const presetButton = within(scale).getByRole('button', { name: '50%' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(presetButton, 'pointerDown', 150, 3);
+
+    expect(onPreviewPercent).not.toHaveBeenCalled();
+  });
+
+  it('does not start drag preview on pointer down before movement begins', () => {
+    const onPreviewPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onPreviewPercent={onPreviewPercent}
+        onSelectPercent={vi.fn()}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 40, 5);
+
+    expect(onPreviewPercent).not.toHaveBeenCalled();
+  });
+
+  it('supports dragging when the pointer starts on a preset button surface', () => {
+    const onPreviewPercent = vi.fn();
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="RUB amount presets"
+        percent="25.00"
+        onPreviewPercent={onPreviewPercent}
+        onSelectPercent={onSelectPercent}
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'RUB amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+
+    const presetButton = within(scale).getByRole('button', { name: '50%' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(presetButton, 'pointerDown', 150, 4);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 4);
+    dispatchPointerEvent(scale, 'pointerUp', 252, 4);
+
+    expect(onPreviewPercent).toHaveBeenCalledWith(63);
+    expect(onSelectPercent).toHaveBeenCalledWith(63);
+  });
+
+  it('ignores drag interaction when the scale is disabled', () => {
+    const onSelectPercent = vi.fn();
+
+    render(
+      <ProgressScale
+        ariaLabel="USDT amount presets"
+        percent="40.00"
+        onSelectPercent={onSelectPercent}
+        disabled
+      />,
+    );
+
+    const scale = screen.getAllByRole('group', { name: 'USDT amount presets' }).at(-1);
+    expect(scale).toBeTruthy();
+    if (!scale) {
+      throw new Error('Expected progress scale group to be rendered');
+    }
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 400,
+        height: 28,
+        right: 400,
+        bottom: 28,
+        toJSON: () => ({}),
+      } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 40, 2);
+    dispatchPointerEvent(scale, 'pointerMove', 320, 2);
+    dispatchPointerEvent(scale, 'pointerUp', 320, 2);
+
+    expect(onSelectPercent).not.toHaveBeenCalled();
   });
 });
