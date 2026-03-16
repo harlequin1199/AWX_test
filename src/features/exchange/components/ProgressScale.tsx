@@ -36,7 +36,7 @@ function getPointerClientX(event: {
     screenX?: number;
     x?: number;
   };
-}) {
+}): number {
   const candidates = [
     event.clientX,
     event.pageX,
@@ -49,7 +49,7 @@ function getPointerClientX(event: {
   ];
 
   for (const candidate of candidates) {
-    if (Number.isFinite(candidate)) {
+    if (candidate !== undefined && Number.isFinite(candidate)) {
       return candidate;
     }
   }
@@ -159,7 +159,7 @@ export function ProgressScale({
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
 
-          if (shouldCommit) {
+          if (shouldCommit && nextPercent !== null) {
             onSelectPercent(Math.round(nextPercent));
           }
         }}
