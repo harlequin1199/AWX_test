@@ -10,6 +10,7 @@ type AmountFieldProps = {
   scale: React.ReactNode;
   helperText?: React.ReactNode;
   statusText?: React.ReactNode;
+  displayPrefix?: string;
 };
 
 export function AmountField({
@@ -21,8 +22,10 @@ export function AmountField({
   scale,
   helperText,
   statusText,
+  displayPrefix,
 }: AmountFieldProps) {
   const hasMetaText = Boolean(statusText || helperText);
+  const inputValue = displayPrefix ? `${displayPrefix}${value}` : value;
 
   return (
     <Stack component="section" role="group" aria-label={`${label} exchange amount`}>
@@ -55,7 +58,7 @@ export function AmountField({
         </Typography>
 
         <InputBase
-          value={value}
+          value={inputValue}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}

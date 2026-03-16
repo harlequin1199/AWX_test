@@ -453,6 +453,36 @@ describe('App exchange form', () => {
     });
   });
 
+  it('moves the primary scale to the clicked preset position immediately', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockImplementationOnce(() => new Promise(() => {}));
+
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+    });
+
+    const primaryScale = screen.getByRole('group', { name: 'RUB amount presets' });
+
+    await user.click(within(primaryScale).getByRole('button', { name: '50%' }));
+
+    expect(within(primaryScale).getByTestId('progress-scale-fill-25')).toHaveProperty(
+      'style.width',
+      '100%',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-50')).toHaveProperty(
+      'style.width',
+      '100%',
+    );
+    expect(within(primaryScale).getByTestId('progress-scale-fill-75')).toHaveProperty(
+      'style.width',
+      '0%',
+    );
+  });
+
   it('commits drag-selected percent through the quote update flow', async () => {
     calculatePairAmount.mockResolvedValueOnce(startupResponse);
     calculatePairAmount.mockResolvedValueOnce({
@@ -488,6 +518,79 @@ describe('App exchange form', () => {
         outAmount: null,
       }),
     );
+  });
+
+  it('updates both inputs locally while dragging before commit', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 44103700,
+      outAmount: 661555500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+
+    expect(screen.getByRole('textbox', { name: 'RUB amount' })).toHaveProperty('value', '44103700');
+    expect(screen.getByRole('textbox', { name: 'USDT amount' })).toHaveProperty(
+      'value',
+      expect.stringMatching(/6615/),
+    );
+    expect(calculatePairAmount).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an approximate marker on the secondary value only while dragging', async () => {
+    calculatePairAmount.mockResolvedValueOnce(startupResponse);
+    calculatePairAmount.mockResolvedValueOnce({
+      inAmount: 44103700,
+      outAmount: 661555500,
+      isStraight: true,
+      price: ['15', '0.06666667'],
+    });
+
+    render(<App />);
+    await screen.findByDisplayValue('10000');
+
+    const scale = screen.getByRole('group', { name: 'RUB amount presets' });
+    vi.spyOn(scale, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 28,
+      right: 400,
+      bottom: 28,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    dispatchPointerEvent(scale, 'pointerDown', 12, 1);
+    dispatchPointerEvent(scale, 'pointerMove', 252, 1);
+
+    expect(screen.getByDisplayValue(/≈/)).toBeTruthy();
+
+    dispatchPointerEvent(scale, 'pointerUp', 252, 1);
+
+    await waitFor(() => {
+      expect(screen.queryByDisplayValue(/≈/)).toBeNull();
+    });
   });
 
   it('starts the same preset fill animation on both scales immediately after a preset click', async () => {

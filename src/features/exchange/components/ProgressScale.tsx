@@ -8,6 +8,8 @@ type ProgressScaleProps = {
   ariaLabel: string;
   percent: string;
   onSelectPercent: (percent: number) => void;
+  onPreviewPercent?: (percent: number) => void;
+  onPreviewEnd?: () => void;
   disabled?: boolean;
   animatedStop?: number | null;
   animationToken?: number;
@@ -20,7 +22,7 @@ function percentFromClientX(clientX: number, rect: DOMRect | Pick<DOMRect, 'left
   }
 
   const relativeX = Math.min(rect.width, Math.max(0, clientX - rect.left));
-  return Math.round((relativeX / rect.width) * 100);
+  return (relativeX / rect.width) * 100;
 }
 
 function getPointerClientX(event: {
@@ -64,10 +66,16 @@ function getScaleRectFromEventTarget(target: EventTarget | null) {
   return scale?.getBoundingClientRect() ?? null;
 }
 
+function isPresetButtonTarget(target: EventTarget | null) {
+  return target instanceof Element && target.closest('button') !== null;
+}
+
 export function ProgressScale({
   ariaLabel,
   percent,
   onSelectPercent,
+  onPreviewPercent,
+  onPreviewEnd,
   disabled = false,
   animatedStop,
   animationToken,
@@ -93,14 +101,18 @@ export function ProgressScale({
     const nextPercent = percentFromClientX(clientX, rect);
     dragPercentRef.current = nextPercent;
     setDragPercent(nextPercent);
+    onPreviewPercent?.(Math.round(nextPercent));
     return nextPercent;
   };
 
-  const resetDragState = () => {
+  const resetDragState = (shouldNotifyPreviewEnd = false) => {
     dragPercentRef.current = null;
     dragMovedRef.current = false;
     setDragPercent(null);
     setDragPointerId(null);
+    if (shouldNotifyPreviewEnd) {
+      onPreviewEnd?.();
+    }
   };
 
   return (
@@ -121,17 +133,15 @@ export function ProgressScale({
 
           dragMovedRef.current = false;
           setDragPointerId(event.pointerId);
-          const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
-          updateDragPercent(getPointerClientX(event), rect);
-          if ('setPointerCapture' in event.currentTarget) {
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }
         }}
         onPointerMove={(event) => {
           if (disabled || dragPointerId !== event.pointerId) {
             return;
           }
 
+          if ('setPointerCapture' in event.currentTarget) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
           dragMovedRef.current = true;
           const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
           updateDragPercent(getPointerClientX(event), rect);
@@ -141,18 +151,16 @@ export function ProgressScale({
             return;
           }
 
-          const rect = getScaleRectFromEventTarget(event.target) ?? event.currentTarget.getBoundingClientRect();
-          const nextPercent =
-            dragPercentRef.current ?? updateDragPercent(getPointerClientX(event), rect);
-          const shouldCommit = dragMovedRef.current && nextPercent !== null;
-          resetDragState();
+          const shouldCommit = dragMovedRef.current && dragPercentRef.current !== null;
+          const nextPercent = dragPercentRef.current;
+          resetDragState(true);
 
           if ('releasePointerCapture' in event.currentTarget) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
 
           if (shouldCommit) {
-            onSelectPercent(nextPercent);
+            onSelectPercent(Math.round(nextPercent));
           }
         }}
         onPointerCancel={(event) => {
@@ -160,7 +168,7 @@ export function ProgressScale({
             return;
           }
 
-          resetDragState();
+          resetDragState(true);
           if ('releasePointerCapture' in event.currentTarget) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }

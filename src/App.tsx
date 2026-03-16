@@ -36,6 +36,11 @@ type RecalculationJob = {
   rangeOverride: SecondaryRange;
 };
 
+type DragPreviewState = {
+  percent: number;
+  source: 'primary' | 'secondary';
+} | null;
+
 function formatPrimaryValue(nextValue: Decimal.Value) {
   return normalizeAmount(nextValue, primaryRange).toString();
 }
@@ -58,7 +63,6 @@ const giveLabel = 'RUB';
 const receiveLabel = 'USDT';
 const rowLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.rowMin})`;
 const wideLayoutQuery = `@media (min-width:${exchangeTokens.breakpoints.wideMin})`;
-const amountFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 function getAnimatedStop(percent: Decimal.Value) {
   const percentValue = new Decimal(percent);
@@ -78,8 +82,15 @@ function getAnimatedStop(percent: Decimal.Value) {
   return 100;
 }
 
-function formatRangeValue(value: string) {
-  return amountFormatter.format(Number(value));
+function valueFromPercent(
+  percent: number,
+  range: Pick<SecondaryRange, 'min' | 'max'>,
+) {
+  const min = new Decimal(range.min);
+  const max = new Decimal(range.max);
+  const normalizedPercent = Math.min(100, Math.max(0, percent));
+
+  return min.plus(max.minus(min).mul(normalizedPercent).div(100));
 }
 
 function App() {
@@ -93,6 +104,7 @@ function App() {
   const [presetAnimationToken, setPresetAnimationToken] = useState(0);
   const [presetAnimatedStop, setPresetAnimatedStop] = useState<number | null>(null);
   const [previewPercent, setPreviewPercent] = useState<string | null>(null);
+  const [dragPreview, setDragPreview] = useState<DragPreviewState>(null);
 
   const cooldownTimeoutRef = useRef<number | null>(null);
   const lastRequestAtRef = useRef<number>(0);
@@ -112,6 +124,7 @@ function App() {
     setSecondaryValue(formatSecondaryValue(response.outAmount, nextSecondaryRange));
     setHasInitialQuote(true);
     setPreviewPercent(null);
+    setDragPreview(null);
   };
 
   const startRequest = async (job: RecalculationJob, requestId: number) => {
@@ -140,6 +153,7 @@ function App() {
 
       setApiError(error instanceof Error ? error : new Error('Unknown API request error'));
       setPreviewPercent(null);
+      setDragPreview(null);
     } finally {
       if (requestId === requestIdRef.current) {
         setIsUpdatingQuote(false);
@@ -199,6 +213,7 @@ function App() {
     setPresetAnimatedStop(getAnimatedStop(nextPercent));
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(nextPercent);
+    setDragPreview(null);
     setPrimaryValue(normalizedPrimary);
     scheduleRecalculation('forward', normalizedPrimary);
   };
@@ -209,6 +224,7 @@ function App() {
     setPresetAnimatedStop(getAnimatedStop(nextPercent));
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(nextPercent);
+    setDragPreview(null);
     setSecondaryValue(normalizedSecondary);
     scheduleRecalculation('reverse', normalizedSecondary);
   };
@@ -227,6 +243,21 @@ function App() {
     onCommit: commitSecondaryValue,
   });
 
+  const previewPrimaryValue = dragPreview
+    ? formatPrimaryValue(valueFromPercent(dragPreview.percent, primaryRange))
+    : null;
+  const previewSecondaryValue = dragPreview
+    ? formatSecondaryValue(valueFromPercent(dragPreview.percent, secondaryRange), secondaryRange)
+    : null;
+  const primaryDisplayValue = dragPreview
+    ? previewPrimaryValue ?? primaryInput.displayValue
+    : primaryInput.displayValue;
+  const secondaryDisplayValue = dragPreview
+    ? previewSecondaryValue ?? secondaryInput.displayValue
+    : secondaryInput.displayValue;
+  const primaryDisplayPrefix = dragPreview?.source === 'secondary' ? '≈' : undefined;
+  const secondaryDisplayPrefix = dragPreview?.source === 'primary' ? '≈' : undefined;
+
   const isSecondaryDisabled = isUpdatingQuote || !hasInitialQuote;
   const isInitialQuotePending = isUpdatingQuote && !hasInitialQuote;
   const primaryStatusText =
@@ -243,27 +274,43 @@ function App() {
     : null;
 
   const handlePrimaryPercent = (percent: number) => {
-    const min = new Decimal(primaryRange.min);
-    const max = new Decimal(primaryRange.max);
-    const nextValue = min.plus(max.minus(min).mul(percent).div(100));
+    const nextValue = valueFromPercent(percent, primaryRange);
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
+    setDragPreview(null);
     const normalizedPrimary = formatPrimaryValue(nextValue);
     setPrimaryValue(normalizedPrimary);
     scheduleRecalculation('forward', normalizedPrimary);
   };
 
   const handleSecondaryPercent = (percent: number) => {
-    const min = new Decimal(secondaryRange.min);
-    const max = new Decimal(secondaryRange.max);
-    const nextValue = min.plus(max.minus(min).mul(percent).div(100));
+    const nextValue = valueFromPercent(percent, secondaryRange);
     setPresetAnimatedStop(percent);
     setPresetAnimationToken((currentToken) => currentToken + 1);
     setPreviewPercent(percent.toFixed(2));
+    setDragPreview(null);
     const normalizedSecondary = formatSecondaryValue(nextValue, secondaryRange);
     setSecondaryValue(normalizedSecondary);
     scheduleRecalculation('reverse', normalizedSecondary);
+  };
+
+  const handlePrimaryPreviewPercent = (percent: number) => {
+    setDragPreview({
+      percent,
+      source: 'primary',
+    });
+  };
+
+  const handleSecondaryPreviewPercent = (percent: number) => {
+    setDragPreview({
+      percent,
+      source: 'secondary',
+    });
+  };
+
+  const clearDragPreview = () => {
+    setDragPreview(null);
   };
 
   useEffect(() => {
@@ -315,20 +362,23 @@ function App() {
           >
             <AmountField
               label={giveLabel}
-              value={primaryInput.displayValue}
+              value={primaryDisplayValue}
               onChange={primaryInput.setDisplayValue}
               onBlur={primaryInput.commitValue}
               disabled={isUpdatingQuote}
               statusText={primaryStatusText}
+              displayPrefix={primaryDisplayPrefix}
               scale={
                 <ProgressScale
                   ariaLabel={`${giveLabel} amount presets`}
                   percent={primaryPercent}
                   onSelectPercent={handlePrimaryPercent}
+                  onPreviewPercent={handlePrimaryPreviewPercent}
+                  onPreviewEnd={clearDragPreview}
                   disabled={isUpdatingQuote}
                   animatedStop={presetAnimatedStop}
                   animationToken={presetAnimationToken}
-                  previewPercent={previewPercent}
+                  previewPercent={dragPreview ? dragPreview.percent.toFixed(2) : previewPercent}
                 />
               }
             />
@@ -343,20 +393,23 @@ function App() {
           >
             <AmountField
               label={receiveLabel}
-              value={secondaryInput.displayValue}
+              value={secondaryDisplayValue}
               onChange={secondaryInput.setDisplayValue}
               onBlur={secondaryInput.commitValue}
               disabled={isSecondaryDisabled}
               statusText={secondaryStatusText}
+              displayPrefix={secondaryDisplayPrefix}
               scale={
                 <ProgressScale
                   ariaLabel={`${receiveLabel} amount presets`}
                   percent={secondaryPercent}
                   onSelectPercent={handleSecondaryPercent}
+                  onPreviewPercent={handleSecondaryPreviewPercent}
+                  onPreviewEnd={clearDragPreview}
                   disabled={isSecondaryDisabled}
                   animatedStop={presetAnimatedStop}
                   animationToken={presetAnimationToken}
-                  previewPercent={previewPercent}
+                  previewPercent={dragPreview ? dragPreview.percent.toFixed(2) : previewPercent}
                 />
               }
             />
